@@ -1,0 +1,210 @@
+# ==========================================
+# Operating System
+# ==========================================
+
+# Windows
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Linux
+*~
+
+# ==========================================
+# IDEs and Editors
+# ==========================================
+
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# ==========================================
+# Environment Variables and Secrets
+# ==========================================
+
+.env
+.env.*
+!.env.example
+
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials/
+
+# ==========================================
+# React + TypeScript + Node.js
+# ==========================================
+
+node_modules/
+.pnp/
+.pnp.js
+
+dist/
+build/
+.next/
+.vite/
+.turbo/
+
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Package manager caches
+.npm/
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# ==========================================
+# Tauri
+# ==========================================
+
+# Rust build artifacts
+src-tauri/target/
+
+# Tauri generated bundles
+src-tauri/gen/schemas/
+
+# Tauri build output
+src-tauri/binaries/
+
+# ==========================================
+# Python + FastAPI
+# ==========================================
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Compiled extensions
+*.so
+*.pyd
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Python packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+wheels/
+pip-wheel-metadata/
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.hypothesis/
+
+# Type checking and linting
+.mypy_cache/
+.pyre/
+.ruff_cache/
+.dmypy.json
+.pytype/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# FastAPI / application runtime
+*.log
+logs/
+tmp/
+temp/
+
+*.lock
+
+# ==========================================
+# Database and Data Files
+# ==========================================
+
+# Local database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Database backups and dumps
+*.dump
+*.backup
+*.bak
+*.sql.gz
+*.dump.gz
+
+# Local/imported datasets
+data/raw/
+data/processed/
+data/uploads/
+uploads/
+imports/
+exports/
+
+# Keep empty data directories if needed
+!data/**/.gitkeep
+
+# ==========================================
+# ETL and DWBI Runtime Artifacts
+# ==========================================
+
+# Generated ETL files
+etl/tmp/
+etl/logs/
+etl/output/
+etl/rejected/
+etl/archive/
+
+# Generated reports and exports
+reports/generated/
+reports/exports/
+
+# ==========================================
+# Alembic
+# ==========================================
+
+# Keep migration scripts and configuration tracked.
+# Do not ignore alembic/ or alembic.ini.
+
+# ==========================================
+# Tauri / Rust
+# ==========================================
+
+# Rust generated files
+**/*.rs.bk
+Cargo.lock
+
+# ==========================================
+# Miscellaneous
+# ==========================================
+
+*.log.*
+*.cache
+*.swp
+*.swo
+*.orig
+*.rej
+
+# Local configuration overrides
+*.local
