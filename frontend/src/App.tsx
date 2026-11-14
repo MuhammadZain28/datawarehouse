@@ -1,23 +1,13 @@
-import React, { useState, useEffect } from "react";
-import {
-  LayoutDashboard,
-  UploadCloud,
-  Users,
-  CalendarCheck,
-  GraduationCap,
-  CircleDollarSign,
-  ShieldCheck,
-  FileText,
-  Bell,
-  Sparkles,
-  LogOut,
-  School,
-  Sun,
-  Moon,
-} from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import { Routes, Route, Outlet, Navigate } from "react-router-dom";
+
 import { api } from "./api/client";
-import { LoginModal } from "./components/LoginModal";
 import { useTheme } from "./context/ThemeContext";
+
+import { LoginPage } from "./components/LoginModal";
+import Header from "./components/layout/Header";
+import Sidebar from "./components/layout/Sidebar";
+
 import { OverviewPage } from "./pages/OverviewPage";
 import { ETLPage } from "./pages/ETLPage";
 import { StudentsPage } from "./pages/StudentsPage";
@@ -29,198 +19,103 @@ import { ReportsView } from "./components/views/ReportsView";
 import { AlertsView } from "./components/views/AlertsView";
 import { AskTheDataView } from "./components/views/AskTheDataView";
 
-export const App: React.FC = () => {
-  const [admin, setAdmin] = useState<any | null>(null);
-  const [activeTab, setActiveTab] = useState<
-    | "overview" | "etl" | "students" | "attendance" | "academics" | "finance" | "data_quality"
-    | "reports" | "ask_data" | "alerts"
-  >("overview");
+interface Admin {
+  username: string;
+  [key: string]: unknown;
+}
+
+/** Restores the session on startup and exposes login/logout handlers. */
+function useSession() {
+  const [admin, setAdmin] = useState<Admin | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
-  const { resolvedTheme, toggleTheme } = useTheme();
 
-  useEffect(() => {
-    checkSession();
-  }, []);
-
-  const checkSession = async () => {
+  const checkSession = useCallback(async () => {
     try {
       if (api.getToken()) {
-        const profile = await api.getMe();
-        setAdmin(profile);
+        setAdmin(await api.getMe());
+      } else {
+        setAdmin(null);
       }
     } catch {
       setAdmin(null);
     } finally {
       setCheckingAuth(false);
     }
-  };
+  }, []);
 
-  const handleLogout = async () => {
-    await api.logout();
-    setAdmin(null);
-  };
+  useEffect(() => {
+    checkSession();
+  }, [checkSession]);
+
+  const handleLogout = useCallback(async () => {
+    try {
+      await api.logout();
+    } finally {
+      setAdmin(null); // always clear local state, even if the request fails
+    }
+  }, []);
+
+  return { admin, checkingAuth, checkSession, handleLogout };
+}
+
+function Layout() {
+  const { resolvedTheme, toggleTheme } = useTheme();
+  const { admin, checkingAuth, checkSession, handleLogout } = useSession();
 
   if (checkingAuth) {
     return (
-      <div className="flex h-screen items-center justify-center">
+      <div className="flex h-screen items-center justify-center bg-slate-100 text-slate-600 dark:bg-slate-950 dark:text-slate-300">
         Loading School DWBI System...
       </div>
     );
   }
 
+  // Not signed in: show only the login modal, never mount the pages
+  if (!admin) {
+    return (
+      <div className="min-h-screen bg-slate-100 dark:bg-slate-950">
+        {/* Adjust the prop name to match your LoginModal */}
+        <LoginPage onLoginSuccess={checkSession} />
+      </div>
+    );
+  }
+
   return (
-    <div className="app-container">
-      {!admin && <LoginModal onSuccess={setAdmin} />}
-
-      {/* Sidebar Navigation */}
-      <aside className="sidebar">
-        <div className="sidebar-header">
-          <div className="logo-badge">
-            <School size={20} color="#fff" />
-          </div>
-          <div>
-            <div className="system-title">School DWBI</div>
-            <div className="system-sub">Data Warehouse & Analytics</div>
-          </div>
-        </div>
-
-        <ul className="nav-list">
-          <li
-            className={`nav-item ${activeTab === "overview" ? "active" : ""}`}
-            onClick={() => setActiveTab("overview")}
-          >
-            <LayoutDashboard size={18} />
-            <span>Executive Overview</span>
-          </li>
-          <li
-            className={`nav-item ${activeTab === "etl" ? "active" : ""}`}
-            onClick={() => setActiveTab("etl")}
-          >
-            <UploadCloud size={18} />
-            <span>ETL Import & Cleaning</span>
-          </li>
-          <li
-            className={`nav-item ${activeTab === "students" ? "active" : ""}`}
-            onClick={() => setActiveTab("students")}
-          >
-            <Users size={18} />
-            <span>Student Population</span>
-          </li>
-          <li
-            className={`nav-item ${activeTab === "attendance" ? "active" : ""}`}
-            onClick={() => setActiveTab("attendance")}
-          >
-            <CalendarCheck size={18} />
-            <span>Attendance & At-Risk</span>
-          </li>
-          <li
-            className={`nav-item ${activeTab === "academics" ? "active" : ""}`}
-            onClick={() => setActiveTab("academics")}
-          >
-            <GraduationCap size={18} />
-            <span>Exam Performance</span>
-          </li>
-          <li
-            className={`nav-item ${activeTab === "finance" ? "active" : ""}`}
-            onClick={() => setActiveTab("finance")}
-          >
-            <CircleDollarSign size={18} />
-            <span>Fee Collections</span>
-          </li>
-          <li
-            className={`nav-item ${activeTab === "data_quality" ? "active" : ""}`}
-            onClick={() => setActiveTab("data_quality")}
-          >
-            <ShieldCheck size={18} />
-            <span>Data Quality & Audit</span>
-          </li>
-          <li
-            className={`nav-item ${activeTab === "reports" ? "active" : ""}`}
-            onClick={() => setActiveTab("reports")}
-          >
-            <FileText size={18} />
-            <span>Reports & Exports</span>
-          </li>
-          <li
-            className={`nav-item ${activeTab === "ask_data" ? "active" : ""}`}
-            onClick={() => setActiveTab("ask_data")}
-          >
-            <Sparkles size={18} />
-            <span>Ask the Data</span>
-          </li>
-          <li
-            className={`nav-item ${activeTab === "alerts" ? "active" : ""}`}
-            onClick={() => setActiveTab("alerts")}
-          >
-            <Bell size={18} />
-            <span>Alerts</span>
-          </li>
-        </ul>
-
-        {admin && (
-          <div className="sidebar-footer">
-            <div className="user-info">
-              <span className="user-name">{admin.username}</span>
-              <span className="user-role">Administrator</span>
-            </div>
-            <button
-              onClick={handleLogout}
-              className="text-slate-400 hover:text-white cursor-pointer p-1 transition-colors"
-              title="Sign Out"
-            >
-              <LogOut size={18} />
-            </button>
-          </div>
-        )}
-      </aside>
-
-      {/* Main Content Area */}
-      <main className="main-wrapper">
-        <header className="top-bar bg-white dark:bg-bg-card">
-          <h1 className="page-heading">
-            {activeTab === "overview" && "Executive Management Overview"}
-            {activeTab === "etl" && "Data Ingestion & ETL Cleaning Pipeline"}
-            {activeTab === "students" && "Student Demographics & Population"}
-            {activeTab === "attendance" && "Attendance Analytics & Threshold Alerts"}
-            {activeTab === "academics" && "Academic Performance & Examination Pass Rates"}
-            {activeTab === "finance" && "Financial Analytics & Fee Collections"}
-            {activeTab === "data_quality" && "Data Quality Monitoring & Reconciliation"}
-            {activeTab === "reports" && "Reports & Exports"}
-            {activeTab === "ask_data" && "Ask the Data"}
-            {activeTab === "alerts" && "Alerts & Exception Monitoring"}
-          </h1>
-          <div className="flex items-center gap-2.5">
-            <span className="badge badge-success">Backend Connected</span>
-            <button
-              onClick={toggleTheme}
-              className="btn btn-secondary p-1.5 hover:bg-slate-200 dark:hover:bg-bg-muted"
-              title={`Switch to ${resolvedTheme === "dark" ? "light" : "dark"} mode`}
-              aria-label={`Switch to ${resolvedTheme === "dark" ? "light" : "dark"} mode`}
-            >
-              {resolvedTheme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
-              <span className="sr-only">{resolvedTheme === "dark" ? "Light mode" : "Dark mode"}</span>
-            </button>
-            <span className="text-xs text-text-muted hidden sm:inline">
-              {resolvedTheme === "dark" ? "Dark" : "Light"}
-            </span>
-          </div>
-        </header>
-
-        <div className="page-content">
-          {activeTab === "overview" && <OverviewPage />}
-          {activeTab === "etl" && <ETLPage />}
-          {activeTab === "students" && <StudentsPage />}
-          {activeTab === "attendance" && <AttendancePage />}
-          {activeTab === "academics" && <AcademicsPage />}
-          {activeTab === "finance" && <FinancePage />}
-          {activeTab === "data_quality" && <DataQualityPage />}
-          {activeTab === "reports" && <ReportsView />}
-          {activeTab === "ask_data" && <AskTheDataView />}
-          {activeTab === "alerts" && <AlertsView />}
-        </div>
+    <div className="min-h-screen bg-gray-100 dark:bg-black">
+      <Header admin={admin} onLogout={handleLogout} />
+      <div className="flex h-[calc(100vh-64px)] overflow-hidden">
+      <Sidebar
+        admin={admin}
+        onLogout={handleLogout}
+        resolvedTheme={resolvedTheme}
+        toggleTheme={toggleTheme}
+      />
+      <main className="flex-1 overflow-x-hidden p-6">
+        <Outlet />
       </main>
+      </div>
     </div>
   );
-};
+}
+
+function App() {
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<OverviewPage />} />
+        <Route path="etl" element={<ETLPage />} />
+        <Route path="students" element={<StudentsPage />} />
+        <Route path="attendance" element={<AttendancePage />} />
+        <Route path="academics" element={<AcademicsPage />} />
+        <Route path="finance" element={<FinancePage />} />
+        <Route path="data-quality" element={<DataQualityPage />} />
+        <Route path="reports" element={<ReportsView />} />
+        <Route path="ask-data" element={<AskTheDataView />} />
+        <Route path="alerts" element={<AlertsView />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+  );
+}
 
 export default App;

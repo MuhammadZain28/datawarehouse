@@ -72,74 +72,15 @@ export const OverviewPage: React.FC = () => {
   ];
 
   return (
-    <div className="flex flex-col gap-7">
-      {/* KPI Cards Grid */}
-      <div className="kpi-grid">
-        {/* 1. Student Population */}
-        <div className="kpi-card">
-          <div className="kpi-info">
-            <span className="kpi-label">Active Students</span>
-            <span className="kpi-val">{data.students.active_students}</span>
-            <span className="text-sm text-text-muted">
-              Total Records: {data.students.total_students}
-            </span>
-          </div>
-          <div className="kpi-icon bg-info-bg text-info">
-            <Users size={24} />
-          </div>
-        </div>
-
-        {/* 2. Attendance Rate */}
-        <div className="kpi-card">
-          <div className="kpi-info">
-            <span className="kpi-label">Overall Attendance</span>
-            <span className={`kpi-val ${Number(data.attendance.overall_attendance_rate) >= 75 ? "text-success" : "text-danger"}`}>
-              {data.attendance.overall_attendance_rate}%
-            </span>
-            <span className="text-sm text-text-muted">
-              Scheduled Sessions: {data.attendance.scheduled}
-            </span>
-          </div>
-          <div className="kpi-icon bg-success-bg text-success">
-            <CalendarCheck size={24} />
-          </div>
-        </div>
-
-        {/* 3. Academic Pass Rate */}
-        <div className="kpi-card">
-          <div className="kpi-info">
-            <span className="kpi-label">Exam Pass Rate</span>
-            <span className="kpi-val">{data.academics.overall_pass_rate}%</span>
-            <span className="text-sm text-text-muted">
-              Avg Score: {data.academics.avg_score}% ({data.academics.results_count} exams)
-            </span>
-          </div>
-          <div className="kpi-icon bg-purple-50 text-purple-600 dark:bg-purple-900/30 dark:text-purple-400">
-            <GraduationCap size={24} />
-          </div>
-        </div>
-
-        {/* 4. Financial Collection */}
-        <div className="kpi-card">
-          <div className="kpi-info">
-            <span className="kpi-label">Collected Fees</span>
-            <span className="kpi-val">${Number(data.finance.total_collected).toLocaleString()}</span>
-            <span className="text-sm text-text-muted">
-              Outstanding: ${Number(data.finance.total_outstanding).toLocaleString()}
-            </span>
-          </div>
-          <div className="kpi-icon bg-warning-bg text-warning">
-            <DollarSign size={24} />
-          </div>
-        </div>
-      </div>
-
+    <>
+    <h1 className="text-2xl font-bold">Welcome to the Admin Dashboard</h1>
+    <div className="grid grid-cols-3 items-start gap-7">
       {/* Charts Section */}
       <div className="grid grid-cols-[repeat(auto-fit,minmax(420px,1fr))] gap-6">
         {/* Financial Flow */}
         <div className="card">
           <h3 className="font-bold mb-4">Fee Invoiced vs Collected vs Outstanding</h3>
-          <div className="w-full h-[260px]">
+          <div className="w-full h-65">
             <ResponsiveContainer>
               <BarChart data={financialData} margin={{ top: 10, right: 20, left: 20, bottom: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border-color)" />
@@ -183,6 +124,67 @@ export const OverviewPage: React.FC = () => {
         </div>
       </div>
 
+      {/* KPI Cards Grid */}
+      <div className="bg-bg-card rounded-lg p-4 grid grid-cols-2 gap-4">
+        {/* 1. Student Population */}
+        <div className="bg-linear-to-br from-primary/80 to-primary rounded-md p-4 flex items-start justify-between shadow-sm">
+          <div className="flex flex-col">
+            <span className="text-nowrap text-xs text-text-inverse">Active Students</span>
+            <span className="text-2xl font-bold py-4 text-text-inverse">{data.students.active_students}</span>
+            <span className="text-xs text-text-inverse">
+              Total Records: {data.students.total_students}
+            </span>
+          </div>
+          <div className="w-4 h-4 text-text-inverse">
+            <Users size={24} />
+          </div>
+        </div>
+
+        {/* 2. Attendance Rate */}
+        <div className="bg-bg-muted rounded-md p-4 flex items-start justify-between shadow-sm">
+          <div className="flex flex-col">
+            <span className="text-nowrap text-xs">Overall Attendance</span>
+            <span className={`text-2xl font-bold py-4 ${Number(data.attendance.overall_attendance_rate) >= 75 ? "text-success" : "text-danger"}`}>
+              {data.attendance.overall_attendance_rate}%
+            </span>
+            <span className="text-xs text-text-muted">
+              Scheduled Sessions: {data.attendance.scheduled}
+            </span>
+          </div>
+          <div className="w-4 h-4">
+            <CalendarCheck size={24} />
+          </div>
+        </div>
+
+        {/* 3. Academic Pass Rate */}
+        <div className="bg-bg-muted rounded-md p-4 flex items-start justify-between shadow-sm">
+          <div className="flex flex-col">
+            <span className="text-nowrap text-xs">Exam Pass Rate</span>
+            <span className="text-2xl font-bold py-4">{data.academics.overall_pass_rate}%</span>
+            <span className="text-xs text-text-muted">
+              Avg Score: {data.academics.avg_score}% ({data.academics.results_count} exams)
+            </span>
+          </div>
+          <div className="w-4 h-4-600 dark:bg-purple-900/30 dark:text-purple-400">
+            <GraduationCap size={24} />
+          </div>
+        </div>
+
+        {/* 4. Financial Collection */}
+        <div className="bg-bg-muted rounded-md p-4 flex items-start justify-between shadow-sm">
+          <div className="flex flex-col">
+            <span className="text-nowrap text-xs">Collected Fees</span>
+            <span className="text-2xl font-bold py-4">${Number(data.finance.total_collected).toLocaleString()}</span>
+            <span className="text-xs text-text-muted">
+              Outstanding: ${Number(data.finance.total_outstanding).toLocaleString()}
+            </span>
+          </div>
+          <div className="w-4 h-4">
+            <DollarSign size={24} />
+          </div>
+        </div>
+      </div>
+
       {/* Data Quality Health Alert Card */}
       <div className="card flex items-center justify-between bg-bg-main border-l-4 border-primary">
         <div className="flex items-center gap-4">
@@ -203,5 +205,6 @@ export const OverviewPage: React.FC = () => {
         </div>
       </div>
     </div>
+    </>
   );
 };
