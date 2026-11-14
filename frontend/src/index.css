@@ -1,0 +1,265 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  /* Typography */
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+
+  /* Backgrounds */
+  --color-bg-main: #f8fafc;
+  --color-bg-sidebar: #0f172a;
+  --color-bg-card: #ffffff;
+  --color-bg-muted: #f1f5f9;
+
+  /* Text */
+  --color-text-main: #0f172a;
+  --color-text-muted: #64748b;
+  --color-text-inverse: #f8fafc;
+
+  /* Borders */
+  --color-border-color: #e2e8f0;
+  --color-border-focus: #3b82f6;
+
+  /* Status Colors (primary semantic tokens) */
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
+  --color-success: #10b981;
+  --color-success-bg: #ecfdf5;
+  --color-warning: #f59e0b;
+  --color-warning-bg: #fffbeb;
+  --color-danger: #ef4444;
+  --color-danger-bg: #fef2f2;
+  --color-info: #06b6d4;
+  --color-info-bg: #ecfeff;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.04);
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+}
+
+@theme .dark {
+  /* Backgrounds */
+  --color-bg-main: #0f172a;
+  --color-bg-sidebar: #020617;
+  --color-bg-card: #1e293b;
+  --color-bg-muted: #334155;
+
+  /* Text */
+  --color-text-main: #f8fafc;
+  --color-text-muted: #94a3b8;
+  --color-text-inverse: #0f172a;
+
+  /* Borders */
+  --color-border-color: #334155;
+  --color-border-focus: #3b82f6;
+
+  /* Status Colors */
+  --color-primary: #3b82f6;
+  --color-primary-hover: #60a5fa;
+  --color-success: #34d399;
+  --color-success-bg: #064e3b;
+  --color-warning: #fbbf24;
+  --color-warning-bg: #451a03;
+  --color-danger: #f87171;
+  --color-danger-bg: #450a0a;
+  --color-info: #22d3ee;
+  --color-info-bg: #055e75;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -2px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5), 0 4px 6px -4px rgba(0, 0, 0, 0.3);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  @apply font-sans bg-bg-main text-text-main antialiased;
+  line-height: 1.5;
+}
+
+/* Layout */
+.app-container {
+  @apply flex h-screen overflow-hidden;
+}
+
+/* Sidebar */
+.sidebar {
+  @apply w-[270px] bg-bg-sidebar text-text-inverse flex flex-col p-6 px-4 shrink-0;
+}
+
+.sidebar-header {
+  @apply flex items-center gap-3 mb-8 px-2;
+}
+
+.logo-badge {
+  @apply bg-gradient-to-br from-blue-500 via-blue-600 to-blue-700 w-[38px] h-[38px] rounded-md flex items-center justify-center font-bold text-xl shadow-[0_4px_12px_rgba(37,99,235,0.35)];
+}
+
+.system-title {
+  @apply text-base font-bold tracking-tight;
+}
+
+.system-sub {
+  @apply text-xs text-slate-400;
+}
+
+.nav-list {
+  @apply list-none flex flex-col gap-1.5 flex-1;
+}
+
+.nav-item {
+  @apply flex items-center gap-3 px-3.5 py-2.5 rounded-sm text-sm font-medium text-slate-400 cursor-pointer transition-all duration-200;
+}
+
+.nav-item:hover {
+  @apply bg-white/7 text-text-inverse;
+}
+
+.nav-item.active {
+  @apply bg-primary text-white shadow-[0_4px_10px_rgba(37,99,235,0.3)];
+}
+
+.sidebar-footer {
+  @apply pt-4 border-t border-white/10 flex items-center justify-between;
+}
+
+.user-info {
+  @apply flex flex-col gap-0.5;
+}
+
+.user-name {
+  @apply text-sm font-semibold;
+}
+
+.user-role {
+  @apply text-xs text-slate-400;
+}
+
+/* Main Content Area */
+.main-wrapper {
+  @apply flex-1 flex flex-col h-screen overflow-y-auto;
+}
+
+.top-bar {
+  @apply bg-white border-b border-border-color px-8 py-4 flex items-center justify-between sticky top-0 z-10;
+}
+
+.page-heading {
+  @apply text-xl font-bold text-text-main tracking-tight;
+}
+
+.page-content {
+  @apply p-8 flex flex-col gap-6;
+}
+
+/* Cards & Surfaces */
+.card {
+  @apply bg-bg-card border border-border-color rounded-md p-6 shadow-sm;
+}
+
+.kpi-grid {
+  @apply grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-5;
+}
+
+.kpi-card {
+  @apply bg-bg-card border border-border-color rounded-md p-5 shadow-sm flex items-center justify-between;
+}
+
+.kpi-info {
+  @apply flex flex-col gap-1;
+}
+
+.kpi-label {
+  @apply text-xs font-semibold text-text-muted uppercase tracking-wider;
+}
+
+.kpi-val {
+  @apply text-2xl font-bold text-text-main;
+}
+
+.kpi-icon {
+  @apply w-[48px] h-[48px] rounded-md flex items-center justify-center;
+}
+
+/* Buttons & Inputs */
+.btn {
+  @apply inline-flex items-center justify-center gap-2 px-4 py-2.25 rounded-sm text-sm font-semibold cursor-pointer border-none transition-all duration-200;
+}
+
+.btn-primary {
+  @apply bg-primary text-white;
+}
+
+.btn-primary:hover {
+  @apply bg-primary-hover;
+}
+
+.btn-secondary {
+  @apply bg-bg-muted text-text-main border border-border-color;
+}
+
+.btn-secondary:hover {
+  @apply bg-slate-200;
+}
+
+.btn-success {
+  @apply bg-success text-white;
+}
+
+.btn-danger {
+  @apply bg-danger text-white;
+}
+
+/* Tables */
+.table-container {
+  @apply overflow-x-auto border border-border-color rounded-sm;
+}
+
+.dwbi-table {
+  @apply w-full border-collapse text-left text-sm;
+}
+
+.dwbi-table th {
+  @apply bg-bg-muted px-4 py-3 font-semibold text-text-muted border-b border-border-color;
+}
+
+.dwbi-table td {
+  @apply px-4 py-3 border-b border-border-color text-text-main;
+}
+
+.dwbi-table tr:hover {
+  @apply bg-slate-100/60;
+}
+
+/* Badges */
+.badge {
+  @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold;
+}
+
+.badge-success {
+  @apply bg-success-bg text-success;
+}
+
+.badge-warning {
+  @apply bg-warning-bg text-warning;
+}
+
+.badge-danger {
+  @apply bg-danger-bg text-danger;
+}
+
+.badge-info {
+  @apply bg-info-bg text-info;
+}
+

@@ -1,0 +1,517 @@
+import React, { useState, useEffect } from "react";
+import {
+  Upload,
+  CheckCircle,
+  AlertTriangle,
+  FileSpreadsheet,
+  Database,
+  RefreshCw,
+  Check,
+  ShieldCheck,
+} from "lucide-react";
+import { api } from "../api/client";
+import { EntityInfo, UploadResponse, ValidationSummaryResponse, ApproveResponse } from "../types";
+
+export const ETLPage: React.FC = () => {
+  const [entities, setEntities] = useState<EntityInfo[]>([]);
+  const [selectedEntity, setSelectedEntity] = useState<string>("departments");
+  const [file, setFile] = useState<File | null>(null);
+
+  // Pipeline State
+  const [stage, setStage] = useState<"select" | "preview" | "validated" | "loaded">("select");
+  const [uploadResult, setUploadResult] = useState<UploadResponse | null>(null);
+  const [mapping, setMapping] = useState<Record<string, string>>({});
+  const [validationResult, setValidationResult] = useState<ValidationSummaryResponse | null>(null);
+  const [approveResult, setApproveResult] = useState<ApproveResponse | null>(null);
+
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // History & Reconciliation tab
+  const [activeSubTab, setActiveSubTab] = useState<"wizard" | "history" | "reconciliation">("wizard");
+  const [history, setHistory] = useState<any[]>([]);
+  const [reconciliations, setReconciliations] = useState<any[]>([]);
+
+  const currentEntityDef = entities.find((e) => e.name === selectedEntity);
+
+  useEffect(() => {
+    loadEntities();
+    loadHistory();
+    loadReconciliations();
+  }, []);
+
+  const loadEntities = async () => {
+    try {
+      const res = await api.getEntities();
+      setEntities(res.entities);
+      if (res.entities.length > 0) {
+        setSelectedEntity(res.entities[0].name);
+      }
+    } catch (err: any) {
+      setErrorMsg(err.message);
+    }
+  };
+
+  const loadHistory = async () => {
+    try {
+      const res = await api.getImportHistory(20);
+      setHistory(res);
+    } catch (err: any) {
+      console.error(err);
+    }
+  };
+
+  const loadReconciliations = async () => {
+    try {
+      const res = await api.getReconciliation(20);
+      setReconciliations(res);
+    } catch (err: any) {
+      console.error(err);
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setFile(e.target.files[0]);
+    }
+  };
+
+  const handleUpload = async () => {
+    if (!file) return;
+    setLoading(true);
+    setErrorMsg(null);
+    try {
+      const res = await api.uploadFile(selectedEntity, file);
+      setUploadResult(res);
+      setMapping(res.suggested_mapping || {});
+      setStage("preview");
+    } catch (err: any) {
+      setErrorMsg(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleValidate = async () => {
+    if (!uploadResult) return;
+    setLoading(true);
+    setErrorMsg(null);
+    try {
+      const res = await api.validateImport(uploadResult.import_file_id, mapping);
+      setValidationResult(res);
+      setStage("validated");
+    } catch (err: any) {
+      setErrorMsg(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleApproveAndLoad = async () => {
+    if (!uploadResult || !validationResult) return;
+    setLoading(true);
+    setErrorMsg(null);
+    try {
+      const res = await api.approveImport(uploadResult.import_file_id, /* runId */ 0);
+      setApproveResult(res);
+      setStage("loaded");
+    } catch (err: any) {
+      setErrorMsg(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const resetWizard = () => {
+    setStage("select");
+    setUploadResult(null);
+    setMapping({});
+    setValidationResult(null);
+    setApproveResult(null);
+    setFile(null);
+    setErrorMsg(null);
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      {errorMsg && (
+        <div className="p-3 bg-danger-bg text-danger rounded-sm">
+          {errorMsg}
+        </div>
+      )}
+      <div className="flex gap-2.5">
+        {(["wizard", "history", "reconciliation"] as const).map((tab) => (
+          <button
+            key={tab}
+            className={`btn ${activeSubTab === tab ? "btn-primary" : "btn-secondary"}`}
+            onClick={() => setActiveSubTab(tab)}
+          >
+            {tab.charAt(0).toUpperCase() + tab.slice(1)}
+          </button>
+        ))}
+      </div>
+      {/* STAGE 1: SELECT ENTITY & FILE */}
+      {stage === "select" && (
+        <div className="flex flex-col gap-6">
+          <div>
+            <label className="block font-semibold mb-2">Target Entity (in Dependency Order)</label>
+            <select
+              value={selectedEntity}
+              onChange={(e) => setSelectedEntity(e.target.value)}
+              className="w-full max-w-[400px] px-3 py-2 rounded-sm border border-border-color bg-white text-sm dark:bg-bg-card"
+            >
+              {entities.map((ent, idx) => (
+                <option key={idx} value={ent.name}>
+                  {ent.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="border-2 border-dashed border-border-color p-9 text-center rounded-md bg-slate-50 dark:bg-bg-card">
+            <FileSpreadsheet size={40} className="mx-auto mb-3 text-primary" />
+            <div className="font-semibold text-base mb-1.5">Select CSV or Excel (.xlsx) file</div>
+            <div className="text-text-muted text-sm mb-4">Paper register transcriptions, attendance logs, student files, exams or invoices</div>
+            <input type="file" accept=".csv, .xlsx, .xls" onChange={handleFileChange} />
+          </div>
+
+          {file && (
+            <div className="flex justify-end">
+              <button className="btn btn-primary" onClick={handleUpload} disabled={loading}>
+                {loading ? <RefreshCw className="animate-spin" size={16} /> : <Upload size={16} />}
+                Upload & Inspect File
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* STAGE 2: PREVIEW & MAP */}
+      {stage === "preview" && uploadResult && (
+        <div className="flex flex-col gap-6">
+          <div className="flex justify-between items-center">
+            <div>
+              <h3 className="font-bold">Inspect Headers & Field Mapping</h3>
+              <p className="text-text-muted text-sm">
+                File: <strong>{uploadResult.original_filename}</strong> ({uploadResult.size_bytes} bytes) | SHA-256: <code>{uploadResult.file_sha256.slice(0, 16)}...</code>
+              </p>
+            </div>
+            <button className="btn btn-secondary" onClick={resetWizard}>Cancel</button>
+          </div>
+
+          {uploadResult.is_duplicate && (
+            <div className="p-3 bg-warning-bg text-warning rounded-sm">
+              Notice: This file was previously processed. Re-processing will verify idempotency.
+            </div>
+          )}
+
+          <div>
+            <h4 className="font-semibold mb-3">Detected Column Header Mapping</h4>
+            <div className="table-container">
+              <table className="dwbi-table">
+                <thead>
+                  <tr>
+                    <th>Source Header in File</th>
+                    <th>Mapped Target Field</th>
+                    <th>Target Required?</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {uploadResult.headers?.map((hdr) => {
+                    const targetField = mapping[hdr] || "";
+                    const isReq = currentEntityDef?.fields[targetField]?.required;
+                    return (
+                      <tr key={hdr}>
+                        <td><strong>{hdr}</strong></td>
+                        <td>
+                          <select
+                            value={targetField}
+                            onChange={(e) => setMapping({ ...mapping, [hdr]: e.target.value })}
+                            className="px-2 py-2 rounded-sm border border-border-color bg-white dark:bg-bg-card text-text-main dark:text-text-inverse"
+                          >
+                            <option value="">(unmapped)</option>
+                            {Object.keys(currentEntityDef?.fields || {}).map((field) => (
+                              <option key={field} value={field}>
+                                {field} {isReq ? "*" : ""}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td>{isReq ? <span className="badge badge-warning">Yes</span> : <span className="badge badge-info">No</span>}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div>
+            <h4 className="font-semibold mb-3">Expected Schema Fields</h4>
+            <div className="flex flex-wrap gap-2">
+              {Object.entries(currentEntityDef?.fields || {}).map(([fname, fspec]) => (
+                <span key={fname} className={`badge ${fspec.required ? "badge-warning" : "badge-info"}`}>
+                  {fname}{fspec.required ? " *" : ""}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <h4 className="font-semibold mb-3">Raw Data Sample (First 5 Rows)</h4>
+            <div className="table-container">
+              <table className="dwbi-table">
+                <thead>
+                  <tr>
+                    {uploadResult.headers?.map((h) => <th key={h}>{h}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {(uploadResult.preview_sample || []).map((row, i) => (
+                    <tr key={i}>
+                      {uploadResult.headers?.map((h) => <td key={h}>{String(row[h] ?? "")}</td>)}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-3">
+            <button className="btn btn-primary" onClick={handleValidate} disabled={loading}>
+              {loading ? <RefreshCw className="animate-spin" size={16} /> : <CheckCircle size={16} />}
+              Validate Records & Business Rules
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* STAGE 3: VALIDATION RESULTS & REVIEW */}
+      {stage === "validated" && validationResult && (
+        <div className="flex flex-col gap-6">
+          <div className="flex justify-between items-center">
+            <div>
+              <h3 className="font-bold">Data Quality & Validation Review</h3>
+              <p className="text-text-muted text-sm">
+                Run #{validationResult.run_id} for entity: <strong>{validationResult.target_entity}</strong>
+              </p>
+            </div>
+            <button className="btn btn-secondary" onClick={resetWizard}>Reset</button>
+          </div>
+
+          <div className="kpi-grid">
+            <div className="kpi-card">
+              <div className="kpi-info">
+                <span className="kpi-label">Total Records</span>
+                <span className="kpi-val">{validationResult.total_records}</span>
+              </div>
+              <div className="kpi-icon bg-info-bg text-info">
+                <Database size={24} />
+              </div>
+            </div>
+            <div className="kpi-card">
+              <div className="kpi-info">
+                <span className="kpi-label">Valid Records</span>
+                <span className="kpi-val text-success">{validationResult.valid_records}</span>
+              </div>
+              <div className="kpi-icon bg-success-bg text-success">
+                <CheckCircle size={24} />
+              </div>
+            </div>
+            <div className="kpi-card">
+              <div className="kpi-info">
+                <span className="kpi-label">Rejected Records</span>
+                <span className={`kpi-val ${validationResult.rejected_records > 0 ? "text-danger" : "text-text-muted"}`}>
+                  {validationResult.rejected_records}
+                </span>
+              </div>
+              <div className="kpi-icon bg-danger-bg text-danger">
+                <AlertTriangle size={24} />
+              </div>
+            </div>
+            <div className="kpi-card">
+              <div className="kpi-info">
+                <span className="kpi-label">Rejection Rate</span>
+                <span className="kpi-val">{(validationResult.rejection_rate * 100).toFixed(1)}%</span>
+              </div>
+              <div className="kpi-icon bg-bg-muted text-text-muted">
+                <ShieldCheck size={24} />
+              </div>
+            </div>
+          </div>
+
+          {/* Rule Breakdown */}
+          {Object.keys(validationResult.rule_breakdown).length > 0 && (
+            <div className="p-4 bg-bg-muted rounded-sm dark:bg-bg-card">
+              <h4 className="font-semibold mb-2">Validation Rule Violations</h4>
+              <div className="flex gap-2.5 flex-wrap">
+                {Object.entries(validationResult.rule_breakdown).map(([code, count]) => (
+                  <span key={code} className="badge badge-danger">
+                    {code}: {count} rows
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Sample Rejections Table */}
+          {validationResult.sample_rejections.length > 0 && (
+            <div>
+              <h4 className="font-semibold mb-3 text-danger">Rejected Records Sample</h4>
+              <div className="table-container">
+                <table className="dwbi-table">
+                  <thead>
+                    <tr>
+                      <th>Row #</th>
+                      <th>Rule Code</th>
+                      <th>Reason</th>
+                      <th>Payload</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {validationResult.sample_rejections.map((rej, i) => (
+                      <tr key={i}>
+                        <td>{rej.row_number ?? i + 1}</td>
+                        <td><span className="badge badge-danger">{rej.rule_code}</span></td>
+                        <td>{rej.reason}</td>
+                        <td><code>{JSON.stringify(rej.payload)}</code></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          <div className="flex justify-end gap-3">
+            <button
+              className="btn btn-success"
+              onClick={handleApproveAndLoad}
+              disabled={loading || validationResult.valid_records === 0}
+            >
+              {loading ? <RefreshCw className="animate-spin" size={16} /> : <Check size={16} />}
+              Approve & Load {validationResult.valid_records} Valid Records
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* STAGE 4: LOADED & RECONCILED */}
+      {stage === "loaded" && approveResult && (
+        <div className="text-center py-8">
+          <div className="w-[64px] h-[64px] rounded-full bg-success-bg text-success flex items-center justify-center mx-auto mb-4">
+            <CheckCircle size={36} />
+          </div>
+          <h2 className="font-bold mb-2">ETL Run & Transformation Succeeded!</h2>
+          <p className="text-text-muted mb-6">{approveResult.message}</p>
+
+          <div className="max-w-[550px] mx-auto text-left bg-bg-muted p-5 rounded-md mb-6 dark:bg-bg-card">
+            <div className="flex justify-between mb-2">
+              <span>Inserted Records:</span>
+              <strong>{approveResult.metrics.records_inserted}</strong>
+            </div>
+            <div className="flex justify-between mb-2">
+              <span>Updated Records:</span>
+              <strong>{approveResult.metrics.records_updated}</strong>
+            </div>
+            <div className="flex justify-between mb-2">
+              <span>Unchanged Records:</span>
+              <strong>{approveResult.metrics.records_unchanged}</strong>
+            </div>
+            <div className="flex justify-between mb-2">
+              <span>Rejected Records:</span>
+              <strong className="text-danger">{approveResult.metrics.records_rejected}</strong>
+            </div>
+            <hr className="my-3 border-border-color" />
+            <div className="flex justify-between font-bold">
+              <span>Source-to-Warehouse Reconciliation:</span>
+              <span className={`badge ${approveResult.metrics.is_reconciled ? "badge-success" : "badge-danger"}`}>
+                {approveResult.metrics.is_reconciled ? "MATCH (100% RECONCILED)" : "MISMATCH"}
+              </span>
+            </div>
+          </div>
+
+          <button className="btn btn-primary" onClick={resetWizard}>Import Another File</button>
+        </div>
+      )}
+
+      {/* HISTORY TAB */}
+      {activeSubTab === "history" && (
+        <div className="card">
+          <h3 className="font-bold mb-4">Import Files History</h3>
+          <div className="table-container">
+            <table className="dwbi-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Target Entity</th>
+                  <th>Filename</th>
+                  <th>Size</th>
+                  <th>Status</th>
+                  <th>Total / Valid / Rejected</th>
+                  <th>Uploaded At</th>
+                </tr>
+              </thead>
+              <tbody>
+                {history.map((row) => (
+                  <tr key={row.import_file_id}>
+                    <td>#{row.import_file_id}</td>
+                    <td><strong>{row.target_entity}</strong></td>
+                    <td>{row.original_filename}</td>
+                    <td>{(row.size_bytes / 1024).toFixed(1)} KB</td>
+                    <td>
+                      <span className={`badge ${row.status === "loaded" ? "badge-success" : row.status === "failed" ? "badge-danger" : "badge-info"}`}>
+                        {row.status}
+                      </span>
+                    </td>
+                    <td>{row.rows_total ?? "-"} / {row.rows_valid ?? "-"} / {row.rows_rejected ?? "-"}</td>
+                    <td>{new Date(row.uploaded_at).toLocaleString()}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* RECONCILIATION TAB */}
+      {activeSubTab === "reconciliation" && (
+        <div className="card">
+          <h3 className="font-bold mb-4">Source vs Destination Reconciliation Log</h3>
+          <div className="table-container">
+            <table className="dwbi-table">
+              <thead>
+                <tr>
+                  <th>Run ID</th>
+                  <th>Source Job</th>
+                  <th>Entity</th>
+                  <th>Expected Count (Read - Rejected)</th>
+                  <th>Loaded Count (Insert + Update + Unchanged)</th>
+                  <th>Reconciled?</th>
+                  <th>Execution Time</th>
+                </tr>
+              </thead>
+              <tbody>
+                {reconciliations.map((rec) => (
+                  <tr key={rec.reconciliation_id}>
+                    <td>#{rec.run_id}</td>
+                    <td>{rec.source_name}</td>
+                    <td><strong>{rec.entity}</strong></td>
+                    <td>{rec.expected_count}</td>
+                    <td>{rec.loaded_count}</td>
+                    <td>
+                      <span className={`badge ${rec.is_match ? "badge-success" : "badge-danger"}`}>
+                        {rec.is_match ? "MATCH" : "MISMATCH"}
+                      </span>
+                    </td>
+                    <td>{new Date(rec.started_at).toLocaleString()}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

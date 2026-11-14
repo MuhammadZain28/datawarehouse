@@ -1035,3 +1035,43 @@ Prioritize:
 8. Simple, maintainable architecture.
 
 Every development decision should contribute to the quality, accuracy, usability, or maintainability of the School Data Warehouse and Business Intelligence System.
+
+---
+
+## 19. Implementation Status & Progress Tracker
+
+### Milestone 1: Backend Foundation, Data Cleaning & ETL Pipeline (Completed)
+
+| Component | Status | Details |
+|---|---|---|
+| **Admin Authentication & CLI** | Completed | Single admin singleton enforced by schema and `python -m app.cli create-admin`; Argon2id hashing; session management via `management.admin_sessions`; append-only `management.audit_log`. |
+| **Data Ingestion (CSV / XLSX)** | Completed | `app.etl.extractor`: reads CSV with automatic encoding/delimiter detection and XLSX (`openpyxl`), SHA-256 idempotency check on `(target_entity, file_sha256)`. |
+| **Data Cleaning & Normalization** | Completed | `app.etl.cleaner`: multi-format date parser, currency & numeric coercion, status/gender lowercasing, header alias dictionary (`HEADER_ALIASES`), canonical JSON row hash. |
+| **Data Quality Validation** | Completed | `app.etl.validator`: 15 entity schemas with rule codes (`MISSING_REQUIRED_FIELD`, `INVALID_FORMAT`, `INVALID_DATE`, `DATE_SEQUENCE_ERROR`, `DUP_NATURAL_KEY_IN_BATCH`, `OUT_OF_RANGE`, `MARKS_OUT_OF_RANGE`, `OVERPAYMENT_VIOLATION`, `UNKNOWN_REFERENCE`). |
+| **Staging & Error Auditing** | Completed | `app.etl.staging_manager`: stages incoming rows in `staging.raw_records` with deterministic `row_hash`, logs rejections into `staging.rejected_records` with human-readable reasons and original payloads. |
+| **Idempotent Source Loader** | Completed | `app.etl.loader`: natural-key upserts into `source` tables respecting dependency order, tracking inserted, updated, and unchanged counts. |
+| **Warehouse Dimensional Sync** | Completed | `app.etl.transformer`: SCD Type 2 dimension management for `dim_students` (tracking status, class, department with effective date ranges and current flag), dimension syncs, fact table loaders with surrogate keys. |
+| **Reconciliation & Run Reporting** | Completed | `app.etl.reconciler`: compares expected vs loaded counts in `management.etl_reconciliation`, updates parent `management.etl_job_runs`. |
+| **REST APIs** | Completed | `app.api.v1.auth`, `app.api.v1.etl`, and `app.api.v1.dashboard` endpoints with full test coverage (7/7 unit & integration tests passing). |
+
+---
+
+### Milestone 2: Desktop Frontend, Visual Dashboards & ETL User Experience (Completed)
+
+| Component | Status | Details |
+|---|---|---|
+| **Frontend Dependencies & Setup** | Completed | React 19 + TypeScript + Vite + Tauri 2; added `recharts` for visual analytics and `lucide-react` for enterprise UI iconography. |
+| **API Client & Auth Session** | Completed | `frontend/src/api/client.ts`: centralized REST client with token management, error handling, and session persistence; `LoginModal.tsx` for admin authentication. |
+| **Interactive ETL Wizard** | Completed | `ETLPipelineView.tsx`: complete visual workflow covering entity selection (15 entities in dependency order), file upload, header mapping, validation reviews with rule codes, one-click load/transformation, and reconciliation status. |
+| **Executive DWBI Dashboard** | Completed | `ExecutiveOverviewView.tsx`: KPI cards for students, overall attendance, exam pass rates, fee collections, and data quality health with Recharts visualizations. |
+| **Domain Analytics Views** | Completed | `AnalyticsViews.tsx`: individual analytical interfaces for Student Demographics, Attendance & At-Risk threshold monitoring (< 75%), Exam Performance summary, Fee Collections & Overdue invoices, and Data Quality rule audits. |
+| **Production Build** | Completed | TypeScript and Vite production build verified (`npm run build`) with zero errors. |
+
+---
+
+### Milestone 3: Reporting, Ask the Data & Alerts (Next Priority)
+
+- [ ] PDF & CSV report generation via ReportLab / backend endpoints (`management.report_runs`).
+- [ ] Natural Language Analytics (*Ask the Data*) powered by SQLGlot query validation on approved analytical views (`warehouse.vw_*`) and `dwh_readonly` connection.
+- [ ] Exception monitoring and automated alert rules (`management.alert_rules` and `management.alerts`).
+- [ ] Scheduled / Nightly ETL jobs via APScheduler for external database connections.
