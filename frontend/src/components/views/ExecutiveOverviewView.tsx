@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect } from "react";
 import {
   Users,
   CalendarCheck,
@@ -21,7 +21,7 @@ import {
 import { api } from "../../api/client";
 import { ExecutiveOverview } from "../../types";
 
-const COLORS = ["#2563eb", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6"];
+const COLORS = ["var(--chart-orange)", "var(--chart-emerald)", "var(--chart-amber)", "var(--chart-green)", "var(--chart-indigo)"];
 
 export const ExecutiveOverviewView: React.FC = () => {
   const [data, setData] = useState<ExecutiveOverview | null>(null);
@@ -64,13 +64,6 @@ export const ExecutiveOverviewView: React.FC = () => {
     { name: "Withdrawn", value: Number(data.students.withdrawn_students) },
   ].filter((d) => d.value > 0);
 
-  // Financial comparison for Bar Chart
-  const financialData = [
-    { category: "Invoiced", amount: Number(data.finance.total_invoiced) },
-    { category: "Collected", amount: Number(data.finance.total_collected) },
-    { category: "Outstanding", amount: Number(data.finance.total_outstanding) },
-  ];
-
   return (
     <div className="flex flex-col gap-7">
       {/* KPI Cards Grid */}
@@ -84,7 +77,7 @@ export const ExecutiveOverviewView: React.FC = () => {
               Total Records: {data.students.total_students}
             </span>
           </div>
-          <div className="kpi-icon bg-info-bg text-info">
+          <div className="kpi-icon kpi-icon-primary">
             <Users size={24} />
           </div>
         </div>
@@ -93,14 +86,14 @@ export const ExecutiveOverviewView: React.FC = () => {
         <div className="kpi-card">
           <div className="kpi-info">
             <span className="kpi-label">Overall Attendance</span>
-            <span className={`kpi-val ${Number(data.attendance.overall_attendance_rate) >= 75 ? "text-success" : "text-danger"}`}>
+            <span className={`kpi-val ${Number(data.attendance.overall_attendance_rate) >= 75 ? "positive" : \"negative\"}`}>
               {data.attendance.overall_attendance_rate}%
             </span>
             <span className="text-sm text-text-muted">
               Scheduled Sessions: {data.attendance.scheduled}
             </span>
           </div>
-          <div className="kpi-icon bg-success-bg text-success">
+          <div className="kpi-icon kpi-icon-success">
             <CalendarCheck size={24} />
           </div>
         </div>
@@ -114,7 +107,7 @@ export const ExecutiveOverviewView: React.FC = () => {
               Avg Score: {data.academics.avg_score}% ({data.academics.results_count} exams)
             </span>
           </div>
-          <div className="kpi-icon bg-purple-50 text-purple-600">
+          <div className="kpi-icon kpi-icon-primary">
             <GraduationCap size={24} />
           </div>
         </div>
@@ -128,7 +121,7 @@ export const ExecutiveOverviewView: React.FC = () => {
               Outstanding: ${Number(data.finance.total_outstanding).toLocaleString()}
             </span>
           </div>
-          <div className="kpi-icon bg-warning-bg text-warning">
+          <div className="kpi-icon kpi-icon-warning">
             <DollarSign size={24} />
           </div>
         </div>
@@ -136,17 +129,17 @@ export const ExecutiveOverviewView: React.FC = () => {
 
       {/* Charts Section */}
       <div className="grid grid-cols-[repeat(auto-fit,minmax(420px,1fr))] gap-6">
-        {/* Financial Flow */}
+        {/* Monthly Fee Collections */}
         <div className="card">
-          <h3 className="font-bold mb-4">Fee Invoiced vs Collected vs Outstanding</h3>
+          <h3 className="font-bold mb-4">Monthly Fee Collections</h3>
           <div className="w-full h-[260px]">
             <ResponsiveContainer>
-              <BarChart data={financialData} margin={{ top: 10, right: 20, left: 20, bottom: 20 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                <XAxis dataKey="category" />
+              <BarChart data={data.finance.monthly_fee_collections} margin={{ top: 10, right: 20, left: 20, bottom: 20 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border-color)" />
+                <XAxis dataKey="month" />
                 <YAxis tickFormatter={(v) => `$${v}`} />
                 <Tooltip formatter={(value: any) => [`$${Number(value).toLocaleString()}`, "Amount"]} />
-                <Bar dataKey="amount" fill="var(--color-primary)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="amount_collected" fill="var(--color-primary)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -184,9 +177,9 @@ export const ExecutiveOverviewView: React.FC = () => {
       </div>
 
       {/* Data Quality Health Alert Card */}
-      <div className="card flex items-center justify-between bg-bg-main border-l-4 border-primary">
+      <div className="card card-accent flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <div className="w-[42px] h-[42px] rounded-full bg-indigo-100 text-primary flex items-center justify-center">
+          <div className="w-[42px] h-[42px] rounded-full bg-[var(--color-primary-light)] text-[var(--color-primary)] flex items-center justify-center">
             <ShieldCheck size={24} />
           </div>
           <div>
@@ -205,3 +198,13 @@ export const ExecutiveOverviewView: React.FC = () => {
     </div>
   );
 };
+
+
+
+
+
+
+
+
+
+

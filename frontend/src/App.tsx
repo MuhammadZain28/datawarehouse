@@ -64,7 +64,7 @@ function Layout() {
 
   if (checkingAuth) {
     return (
-      <div className="flex h-screen items-center justify-center bg-slate-100 text-slate-600 dark:bg-slate-950 dark:text-slate-300">
+      <div className="flex h-screen items-center justify-center bg-bg-main text-text-muted dark:bg-bg-main dark:text-text-muted">
         Loading School DWBI System...
       </div>
     );
@@ -73,7 +73,7 @@ function Layout() {
   // Not signed in: show only the login modal, never mount the pages
   if (!admin) {
     return (
-      <div className="min-h-screen bg-slate-100 dark:bg-slate-950">
+      <div className="min-h-screen bg-bg-main">
         {/* Adjust the prop name to match your LoginModal */}
         <LoginPage onLoginSuccess={checkSession} />
       </div>
@@ -81,7 +81,7 @@ function Layout() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-100 dark:bg-black">
+    <div className="min-h-screen bg-bg-main">
       <Header admin={admin} onLogout={handleLogout} />
       <div className="flex h-[calc(100vh-64px)] overflow-hidden">
       <Sidebar

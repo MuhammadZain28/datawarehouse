@@ -102,6 +102,10 @@ export interface ExecutiveOverview {
     total_collected: number;
     total_outstanding: number;
     overdue_invoices_count: number;
+    monthly_fee_collections: {
+      month: string;
+      amount_collected: number;
+    }[];
   };
   data_quality: {
     total_staged: number;

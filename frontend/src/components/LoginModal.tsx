@@ -1,4 +1,4 @@
-// components/LoginPage.tsx
+﻿// components/LoginPage.tsx
 import { useState, type FormEvent } from "react";
 import {
   School,
@@ -28,9 +28,9 @@ const FEATURES = [
 ];
 
 const inputWrap =
-  "flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 transition-colors focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500/20 dark:border-slate-700 dark:bg-slate-800/60";
+  "flex items-center gap-2.5 rounded-xl border border-[var(--color-border-input)] bg-[var(--color-bg-card)] px-3.5 transition-colors focus-within:border-[var(--color-border-focus)] focus-within:ring-2 focus-within:ring-[var(--color-border-focus)]/20 dark:border-[var(--color-border-input)] dark:bg-[var(--color-bg-card)]/60";
 const inputBase =
-  "h-11 w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-white dark:placeholder:text-slate-500";
+  "h-11 w-full bg-transparent text-sm text-[var(--color-text-main)] placeholder:text-[var(--color-text-muted)] focus:outline-none dark:text-[var(--color-text-main)] dark:placeholder:text-[var(--color-text-muted)]";
 
 export function LoginPage({ onLoginSuccess }: LoginPageProps) {
   const { resolvedTheme, toggleTheme } = useTheme();
@@ -61,9 +61,9 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
   };
 
   return (
-    <div className="grid min-h-screen bg-slate-100 dark:bg-slate-950 lg:grid-cols-[1.1fr_1fr]">
+    <div className="grid min-h-screen bg-bg-main lg:grid-cols-[1.1fr_1fr]">
       {/* Brand panel (large screens) */}
-      <section className="relative hidden overflow-hidden bg-gradient-to-br from-orange-500 via-orange-500 to-orange-600 p-12 text-white lg:flex lg:flex-col lg:justify-between">
+      <section className="relative hidden overflow-hidden bg-gradient-to-br from-[var(--color-primary)] via-[var(--color-primary)] to-[var(--color-primary-hover)] p-12 text-[var(--color-text-inverse)] lg:flex lg:flex-col lg:justify-between">
         <div
           aria-hidden
           className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-white/10 blur-2xl"
@@ -103,7 +103,7 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
         </div>
 
         <p className="relative text-xs text-white/70">
-          © {new Date().getFullYear()} School DWBI
+          Â© {new Date().getFullYear()} School DWBI
         </p>
       </section>
 
@@ -114,7 +114,7 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
           onClick={toggleTheme}
           aria-label={`Switch to ${isDark ? "light" : "dark"} mode`}
           title={`Switch to ${isDark ? "light" : "dark"} mode`}
-          className="absolute right-5 top-5 flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-200 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+          className="absolute right-5 top-5 flex h-10 w-10 items-center justify-center rounded-xl text-[var(--color-text-muted)] transition-colors hover:bg-bg-main hover:text-[var(--color-text-main)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] dark:text-[var(--color-text-muted)] dark:hover:bg-bg-main dark:hover:text-white"
         >
           {isDark ? <Sun size={18} /> : <Moon size={18} />}
         </button>
@@ -122,24 +122,24 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
         <div className="w-full max-w-sm">
           {/* Compact logo on small screens */}
           <div className="mb-8 flex items-center gap-3 lg:hidden">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-500 shadow-sm">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--color-primary)] shadow-sm">
               <School size={22} color="#fff" />
             </div>
             <div>
-              <div className="font-semibold leading-tight text-slate-900 dark:text-white">
+              <div className="font-semibold leading-tight text-[var(--color-text-main)] dark:text-white">
                 School DWBI
               </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">
+              <div className="text-xs text-[var(--color-text-muted)] dark:text-[var(--color-text-muted)]">
                 Data Warehouse & Analytics
               </div>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <h2 className="text-2xl font-semibold text-slate-900 dark:text-white">
+          <div>
+            <h2 className="text-2xl font-semibold text-[var(--color-text-main)] dark:text-white">
               Welcome back
             </h2>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-sm text-[var(--color-text-muted)] dark:text-[var(--color-text-muted)]">
               Sign in with the administrator account to continue.
             </p>
 
@@ -147,7 +147,7 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
               {error && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300"
+                  className="flex items-start gap-2 rounded-xl border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-3.5 py-3 text-sm text-[var(--color-danger)] dark:border-[var(--color-danger-border)] dark:bg-[var(--color-danger-bg)]/10 dark:text-[var(--color-danger)]"
                 >
                   <AlertCircle size={16} className="mt-0.5 shrink-0" />
                   <span>{error}</span>
@@ -157,12 +157,12 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
               <div>
                 <label
                   htmlFor="username"
-                  className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300"
+                  className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)] text-[var(--color-text-secondary)]"
                 >
                   Username
                 </label>
                 <div className={inputWrap}>
-                  <User size={16} className="shrink-0 text-slate-400" />
+                  <User size={16} className="shrink-0 text-[var(--color-text-muted)]" />
                   <input
                     id="username"
                     type="text"
@@ -180,12 +180,12 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
               <div>
                 <label
                   htmlFor="password"
-                  className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300"
+                  className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)] text-[var(--color-text-secondary)]"
                 >
                   Password
                 </label>
                 <div className={inputWrap}>
-                  <Lock size={16} className="shrink-0 text-slate-400" />
+                  <Lock size={16} className="shrink-0 text-[var(--color-text-muted)]" />
                   <input
                     id="password"
                     type={showPassword ? "text" : "password"}
@@ -193,14 +193,14 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
+                    placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
                     className={inputBase}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="shrink-0 rounded-md p-1 text-slate-400 transition-colors hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:hover:text-slate-200"
+                    className="shrink-0 rounded-md p-1 text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text-main)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] dark:hover:text-[var(--color-text-main)]"
                   >
                     {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
@@ -210,7 +210,7 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
               <button
                 type="submit"
                 disabled={loading || !username.trim() || !password}
-                className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-slate-900 text-sm font-medium text-white shadow-sm transition-colors hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200 dark:focus-visible:ring-offset-slate-900"
+                className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-bg-card text-sm font-medium text-white shadow-sm transition-colors hover:bg-bg-main focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[var(--color-bg-card)] dark:text-[var(--color-text-main)] dark:hover:bg-[var(--color-bg-muted)] dark:focus-visible:ring-offset-[var(--color-bg-main)]"
               >
                 {loading ? (
                   <>
@@ -224,11 +224,15 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
             </form>
           </div>
 
-          <p className="mt-6 text-center text-xs text-slate-400 dark:text-slate-500">
-            Single administrator access · All activity is audited
+          <p className="mt-6 text-center text-xs text-[var(--color-text-muted)] dark:text-[var(--color-text-muted)]">
+            Single administrator access Â· All activity is audited
           </p>
         </div>
       </section>
     </div>
   );
 }
+
+
+
+

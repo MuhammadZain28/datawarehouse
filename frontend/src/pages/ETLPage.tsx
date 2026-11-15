@@ -8,6 +8,8 @@ import {
   RefreshCw,
   Check,
   ShieldCheck,
+  Clock3,
+  ListChecks,
 } from "lucide-react";
 import { api } from "../api/client";
 import { EntityInfo, UploadResponse, ValidationSummaryResponse, ApproveResponse } from "../types";
@@ -33,6 +35,7 @@ export const ETLPage: React.FC = () => {
   const [reconciliations, setReconciliations] = useState<any[]>([]);
 
   const currentEntityDef = entities.find((e) => e.name === selectedEntity);
+  const activeStage = stage === "select" ? 1 : stage === "preview" ? 2 : stage === "validated" ? 3 : 4;
 
   useEffect(() => {
     loadEntities();
@@ -133,32 +136,89 @@ export const ETLPage: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="mx-auto flex max-w-7xl flex-col gap-6 pb-8">
+      <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="mb-1">ETL Import & Cleaning</h1>
+            <p className="text-sm text-text-muted">
+              Import, validate, approve, and reconcile school records before they enter the warehouse.
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-2 rounded-full border border-success/30 bg-success-bg px-3 py-1.5 text-xs font-semibold text-success">
+            <span className="h-2 w-2 rounded-full bg-success" />
+            Pipeline ready
+          </span>
+        </div>
+      </div>
+
       {errorMsg && (
-        <div className="p-3 bg-danger-bg text-danger rounded-sm">
+        <div className="flex items-start gap-3 rounded-lg border border-danger/20 bg-danger-bg p-4 text-sm text-danger" role="alert">
+          <AlertTriangle size={18} className="mt-0.5 shrink-0" />
           {errorMsg}
         </div>
       )}
-      <div className="flex gap-2.5">
+
+      <div className="flex flex-wrap gap-2 rounded-xl border border-border-color bg-bg-card p-2 shadow-sm" role="tablist" aria-label="ETL sections">
         {(["wizard", "history", "reconciliation"] as const).map((tab) => (
           <button
             key={tab}
-            className={`btn ${activeSubTab === tab ? "btn-primary" : "btn-secondary"}`}
+            className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+              activeSubTab === tab
+                ? "bg-dark-accent text-text-inverse shadow-sm dark:bg-primary dark:text-text-inverse"
+                : "text-text-muted hover:bg-bg-muted hover:text-text-main"
+            }`}
             onClick={() => setActiveSubTab(tab)}
+            role="tab"
+            aria-selected={activeSubTab === tab}
           >
-            {tab.charAt(0).toUpperCase() + tab.slice(1)}
+            {tab === "wizard" ? "New Import" : tab === "history" ? "Import History" : "Reconciliation"}
           </button>
         ))}
       </div>
-      {/* STAGE 1: SELECT ENTITY & FILE */}
-      {stage === "select" && (
-        <div className="flex flex-col gap-6">
-          <div>
-            <label className="block font-semibold mb-2">Target Entity (in Dependency Order)</label>
+
+      {activeSubTab === "wizard" && (
+        <>
+          <div className="flex items-center justify-between gap-4 overflow-x-auto rounded-xl border border-border-color bg-bg-card px-4 py-3 shadow-sm">
+            {["Choose file", "Inspect & map", "Validate", "Load"].map((label, index) => {
+              const step = index + 1;
+              return (
+                <React.Fragment key={label}>
+                  <div className={`flex shrink-0 items-center gap-2 text-sm ${step <= activeStage ? "font-semibold text-text-main" : "text-text-muted"}`}>
+                    <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
+                      step < activeStage
+                        ? "bg-success text-text-inverse"
+                        : step === activeStage
+                          ? "bg-primary text-text-inverse"
+                          : "bg-bg-muted text-text-muted"
+                    }`}>
+                      {step < activeStage ? <Check size={14} /> : step}
+                    </span>
+                    {label}
+                  </div>
+                  {step < 4 && <div className="h-px min-w-8 flex-1 bg-border-color" />}
+                </React.Fragment>
+              );
+            })}
+          </div>
+
+          {/* STAGE 1: SELECT ENTITY & FILE */}
+          {stage === "select" && (
+            <div className="flex flex-col gap-6">
+              <section className="rounded-xl border border-border-color bg-bg-card p-5 shadow-sm">
+                <div className="mb-4 flex items-start gap-3">
+                  <div className="rounded-lg bg-info-bg p-2 text-info"><Database size={20} /></div>
+                  <div>
+                    <h2 className="mb-1 text-lg">Choose an import source</h2>
+                    <p className="text-sm text-text-muted">Start with the entity that matches the records in your file.</p>
+                  </div>
+                </div>
+                <label htmlFor="target-entity">Target entity <span className="font-normal text-text-muted">(dependency order)</span></label>
             <select
+              id="target-entity"
               value={selectedEntity}
               onChange={(e) => setSelectedEntity(e.target.value)}
-              className="w-full max-w-[400px] px-3 py-2 rounded-sm border border-border-color bg-white text-sm dark:bg-bg-card"
+              className="w-full max-w-[440px] rounded-lg border border-border-color bg-bg-card px-3 py-2.5 text-sm text-text-main outline-none transition focus:border-border-focus focus:ring-2 focus:ring-primary-muted"
             >
               {entities.map((ent, idx) => (
                 <option key={idx} value={ent.name}>
@@ -166,49 +226,56 @@ export const ETLPage: React.FC = () => {
                 </option>
               ))}
             </select>
-          </div>
+              </section>
 
-          <div className="border-2 border-dashed border-border-color p-9 text-center rounded-md bg-slate-50 dark:bg-bg-card">
-            <FileSpreadsheet size={40} className="mx-auto mb-3 text-primary" />
-            <div className="font-semibold text-base mb-1.5">Select CSV or Excel (.xlsx) file</div>
-            <div className="text-text-muted text-sm mb-4">Paper register transcriptions, attendance logs, student files, exams or invoices</div>
-            <input type="file" accept=".csv, .xlsx, .xls" onChange={handleFileChange} />
-          </div>
+              <section className="rounded-xl border-2 border-dashed border-border-color bg-bg-card p-8 text-center transition-colors hover:border-primary hover:bg-primary-light">
+                <FileSpreadsheet size={40} className="mx-auto mb-3 text-primary" />
+                <div className="mb-1.5 text-base font-semibold">Select a CSV or Excel file</div>
+                <div className="mx-auto mb-4 max-w-xl text-sm text-text-muted">Paper register transcriptions, attendance logs, student files, exams, or invoices.</div>
+                <input
+                  type="file"
+                  accept=".csv, .xlsx, .xls"
+                  onChange={handleFileChange}
+                  className="mx-auto block max-w-full text-sm text-text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-4 file:py-2 file:font-semibold file:text-text-inverse hover:file:bg-primary-hover"
+                />
+              </section>
 
-          {file && (
-            <div className="flex justify-end">
-              <button className="btn btn-primary" onClick={handleUpload} disabled={loading}>
-                {loading ? <RefreshCw className="animate-spin" size={16} /> : <Upload size={16} />}
-                Upload & Inspect File
-              </button>
+              {file && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary-muted bg-primary-light px-4 py-3">
+                  <div className="flex items-center gap-2 text-sm"><FileSpreadsheet size={18} className="text-primary" /><strong>{file.name}</strong><span className="text-text-muted">({(file.size / 1024).toFixed(1)} KB)</span></div>
+                  <button className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-text-inverse transition hover:bg-primary-hover disabled:opacity-60" onClick={handleUpload} disabled={loading}>
+                    {loading ? <RefreshCw className="animate-spin" size={16} /> : <Upload size={16} />}
+                    Upload & Inspect File
+                  </button>
+                </div>
+              )}
             </div>
           )}
-        </div>
-      )}
 
-      {/* STAGE 2: PREVIEW & MAP */}
-      {stage === "preview" && uploadResult && (
-        <div className="flex flex-col gap-6">
-          <div className="flex justify-between items-center">
+          {/* STAGE 2: PREVIEW & MAP */}
+          {stage === "preview" && uploadResult && (
+        <div className="flex flex-col gap-6 rounded-xl border border-border-color bg-bg-card p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="font-bold">Inspect Headers & Field Mapping</h3>
+              <h2 className="mb-1 text-lg">Inspect headers & field mapping</h2>
               <p className="text-text-muted text-sm">
                 File: <strong>{uploadResult.original_filename}</strong> ({uploadResult.size_bytes} bytes) | SHA-256: <code>{uploadResult.file_sha256.slice(0, 16)}...</code>
               </p>
             </div>
-            <button className="btn btn-secondary" onClick={resetWizard}>Cancel</button>
+            <button className="rounded-lg border border-border-color px-4 py-2 text-sm font-semibold text-text-main transition hover:bg-bg-muted" onClick={resetWizard}>Cancel</button>
           </div>
 
           {uploadResult.is_duplicate && (
-            <div className="p-3 bg-warning-bg text-warning rounded-sm">
+            <div className="flex items-start gap-2 rounded-lg border border-warning/20 bg-warning-bg p-3 text-sm text-warning">
+              <AlertTriangle size={18} className="mt-0.5 shrink-0" />
               Notice: This file was previously processed. Re-processing will verify idempotency.
             </div>
           )}
 
           <div>
             <h4 className="font-semibold mb-3">Detected Column Header Mapping</h4>
-            <div className="table-container">
-              <table className="dwbi-table">
+            <div className="overflow-x-auto rounded-lg border border-border-color">
+              <table className="w-full min-w-[640px] text-left text-sm [&_td]:border-b [&_td]:border-border-color [&_td]:px-4 [&_td]:py-3 [&_th]:bg-bg-muted [&_th]:border-b [&_th]:border-border-color [&_th]:px-4 [&_th]:py-3 [&_th]:text-xs [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-text-muted">
                 <thead>
                   <tr>
                     <th>Source Header in File</th>
@@ -227,7 +294,7 @@ export const ETLPage: React.FC = () => {
                           <select
                             value={targetField}
                             onChange={(e) => setMapping({ ...mapping, [hdr]: e.target.value })}
-                            className="px-2 py-2 rounded-sm border border-border-color bg-white dark:bg-bg-card text-text-main dark:text-text-inverse"
+                            className="rounded-lg border border-border-color bg-bg-card px-2 py-2 text-text-main outline-none focus:border-border-focus"
                           >
                             <option value="">(unmapped)</option>
                             {Object.keys(currentEntityDef?.fields || {}).map((field) => (
@@ -237,7 +304,7 @@ export const ETLPage: React.FC = () => {
                             ))}
                           </select>
                         </td>
-                        <td>{isReq ? <span className="badge badge-warning">Yes</span> : <span className="badge badge-info">No</span>}</td>
+                        <td>{isReq ? <span className="rounded-full border border-warning/30 bg-warning-bg px-2.5 py-1 text-xs font-semibold text-warning">Yes</span> : <span className="rounded-full border border-info/30 bg-info-bg px-2.5 py-1 text-xs font-semibold text-info">No</span>}</td>
                       </tr>
                     );
                   })}
@@ -250,7 +317,7 @@ export const ETLPage: React.FC = () => {
             <h4 className="font-semibold mb-3">Expected Schema Fields</h4>
             <div className="flex flex-wrap gap-2">
               {Object.entries(currentEntityDef?.fields || {}).map(([fname, fspec]) => (
-                <span key={fname} className={`badge ${fspec.required ? "badge-warning" : "badge-info"}`}>
+                <span key={fname} className={`rounded-full border px-2.5 py-1 text-xs font-medium ${fspec.required ? "border-warning/30 bg-warning-bg text-warning" : "border-info/30 bg-info-bg text-info"}`}>
                   {fname}{fspec.required ? " *" : ""}
                 </span>
               ))}
@@ -259,8 +326,8 @@ export const ETLPage: React.FC = () => {
 
           <div>
             <h4 className="font-semibold mb-3">Raw Data Sample (First 5 Rows)</h4>
-            <div className="table-container">
-              <table className="dwbi-table">
+            <div className="overflow-x-auto rounded-lg border border-border-color">
+              <table className="w-full min-w-[640px] text-left text-sm [&_td]:border-b [&_td]:border-border-color [&_td]:px-4 [&_td]:py-3 [&_th]:bg-bg-muted [&_th]:border-b [&_th]:border-border-color [&_th]:px-4 [&_th]:py-3 [&_th]:text-xs [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-text-muted">
                 <thead>
                   <tr>
                     {uploadResult.headers?.map((h) => <th key={h}>{h}</th>)}
@@ -278,7 +345,7 @@ export const ETLPage: React.FC = () => {
           </div>
 
           <div className="flex justify-end gap-3">
-            <button className="btn btn-primary" onClick={handleValidate} disabled={loading}>
+            <button className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-text-inverse transition hover:bg-primary-hover disabled:opacity-60" onClick={handleValidate} disabled={loading}>
               {loading ? <RefreshCw className="animate-spin" size={16} /> : <CheckCircle size={16} />}
               Validate Records & Business Rules
             </button>
@@ -288,65 +355,59 @@ export const ETLPage: React.FC = () => {
 
       {/* STAGE 3: VALIDATION RESULTS & REVIEW */}
       {stage === "validated" && validationResult && (
-        <div className="flex flex-col gap-6">
-          <div className="flex justify-between items-center">
+        <div className="flex flex-col gap-6 rounded-xl border border-border-color bg-bg-card p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="font-bold">Data Quality & Validation Review</h3>
+              <h2 className="mb-1 text-lg">Data quality & validation review</h2>
               <p className="text-text-muted text-sm">
                 Run #{validationResult.run_id} for entity: <strong>{validationResult.target_entity}</strong>
               </p>
             </div>
-            <button className="btn btn-secondary" onClick={resetWizard}>Reset</button>
+            <button className="rounded-lg border border-border-color px-4 py-2 text-sm font-semibold text-text-main transition hover:bg-bg-muted" onClick={resetWizard}>Reset</button>
           </div>
 
-          <div className="kpi-grid">
-            <div className="kpi-card">
-              <div className="kpi-info">
-                <span className="kpi-label">Total Records</span>
-                <span className="kpi-val">{validationResult.total_records}</span>
-              </div>
-              <div className="kpi-icon bg-info-bg text-info">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="rounded-lg border border-border-color bg-bg-muted p-4">
+              <div className="flex items-center justify-between gap-3">
+                <div><span className="block text-xs font-semibold uppercase tracking-wide text-text-muted">Total records</span><span className="mt-2 block text-2xl font-bold">{validationResult.total_records}</span></div>
+              <div className="rounded-lg bg-info-bg p-2 text-info">
                 <Database size={24} />
               </div>
-            </div>
-            <div className="kpi-card">
-              <div className="kpi-info">
-                <span className="kpi-label">Valid Records</span>
-                <span className="kpi-val text-success">{validationResult.valid_records}</span>
               </div>
-              <div className="kpi-icon bg-success-bg text-success">
+            </div>
+            <div className="rounded-lg border border-border-color bg-bg-muted p-4">
+              <div className="flex items-center justify-between gap-3">
+                <div><span className="block text-xs font-semibold uppercase tracking-wide text-text-muted">Valid records</span><span className="mt-2 block text-2xl font-bold text-success">{validationResult.valid_records}</span></div>
+              <div className="rounded-lg bg-success-bg p-2 text-success">
                 <CheckCircle size={24} />
               </div>
-            </div>
-            <div className="kpi-card">
-              <div className="kpi-info">
-                <span className="kpi-label">Rejected Records</span>
-                <span className={`kpi-val ${validationResult.rejected_records > 0 ? "text-danger" : "text-text-muted"}`}>
-                  {validationResult.rejected_records}
-                </span>
               </div>
-              <div className="kpi-icon bg-danger-bg text-danger">
+            </div>
+            <div className="rounded-lg border border-border-color bg-bg-muted p-4">
+              <div className="flex items-center justify-between gap-3">
+                <div><span className="block text-xs font-semibold uppercase tracking-wide text-text-muted">Rejected records</span><span className={`mt-2 block text-2xl font-bold ${validationResult.rejected_records > 0 ? "text-danger" : "text-text-muted"}`}>{validationResult.rejected_records}</span></div>
+              <div className="rounded-lg bg-danger-bg p-2 text-danger">
                 <AlertTriangle size={24} />
               </div>
-            </div>
-            <div className="kpi-card">
-              <div className="kpi-info">
-                <span className="kpi-label">Rejection Rate</span>
-                <span className="kpi-val">{(validationResult.rejection_rate * 100).toFixed(1)}%</span>
               </div>
-              <div className="kpi-icon bg-bg-muted text-text-muted">
+            </div>
+            <div className="rounded-lg border border-border-color bg-bg-muted p-4">
+              <div className="flex items-center justify-between gap-3">
+                <div><span className="block text-xs font-semibold uppercase tracking-wide text-text-muted">Rejection rate</span><span className="mt-2 block text-2xl font-bold">{(validationResult.rejection_rate * 100).toFixed(1)}%</span></div>
+              <div className="rounded-lg bg-bg-card p-2 text-text-muted">
                 <ShieldCheck size={24} />
+              </div>
               </div>
             </div>
           </div>
 
           {/* Rule Breakdown */}
           {Object.keys(validationResult.rule_breakdown).length > 0 && (
-            <div className="p-4 bg-bg-muted rounded-sm dark:bg-bg-card">
+            <div className="rounded-lg border border-border-color bg-bg-muted p-4">
               <h4 className="font-semibold mb-2">Validation Rule Violations</h4>
               <div className="flex gap-2.5 flex-wrap">
                 {Object.entries(validationResult.rule_breakdown).map(([code, count]) => (
-                  <span key={code} className="badge badge-danger">
+                  <span key={code} className="rounded-full border border-danger/30 bg-danger-bg px-2.5 py-1 text-xs font-medium text-danger">
                     {code}: {count} rows
                   </span>
                 ))}
@@ -358,8 +419,8 @@ export const ETLPage: React.FC = () => {
           {validationResult.sample_rejections.length > 0 && (
             <div>
               <h4 className="font-semibold mb-3 text-danger">Rejected Records Sample</h4>
-              <div className="table-container">
-                <table className="dwbi-table">
+              <div className="overflow-x-auto rounded-lg border border-border-color">
+                <table className="w-full min-w-[760px] text-left text-sm [&_td]:border-b [&_td]:border-border-color [&_td]:px-4 [&_td]:py-3 [&_th]:bg-bg-muted [&_th]:border-b [&_th]:border-border-color [&_th]:px-4 [&_th]:py-3 [&_th]:text-xs [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-text-muted">
                   <thead>
                     <tr>
                       <th>Row #</th>
@@ -372,7 +433,7 @@ export const ETLPage: React.FC = () => {
                     {validationResult.sample_rejections.map((rej, i) => (
                       <tr key={i}>
                         <td>{rej.row_number ?? i + 1}</td>
-                        <td><span className="badge badge-danger">{rej.rule_code}</span></td>
+                        <td><span className="rounded-full border border-danger/30 bg-danger-bg px-2.5 py-1 text-xs font-semibold text-danger">{rej.rule_code}</span></td>
                         <td>{rej.reason}</td>
                         <td><code>{JSON.stringify(rej.payload)}</code></td>
                       </tr>
@@ -385,7 +446,7 @@ export const ETLPage: React.FC = () => {
 
           <div className="flex justify-end gap-3">
             <button
-              className="btn btn-success"
+              className="inline-flex items-center gap-2 rounded-lg bg-success px-4 py-2.5 text-sm font-semibold text-text-inverse transition hover:opacity-90 disabled:opacity-60"
               onClick={handleApproveAndLoad}
               disabled={loading || validationResult.valid_records === 0}
             >
@@ -398,14 +459,14 @@ export const ETLPage: React.FC = () => {
 
       {/* STAGE 4: LOADED & RECONCILED */}
       {stage === "loaded" && approveResult && (
-        <div className="text-center py-8">
-          <div className="w-[64px] h-[64px] rounded-full bg-success-bg text-success flex items-center justify-center mx-auto mb-4">
+        <div className="rounded-xl border border-border-color bg-bg-card p-8 text-center shadow-sm">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-success-bg text-success">
             <CheckCircle size={36} />
           </div>
-          <h2 className="font-bold mb-2">ETL Run & Transformation Succeeded!</h2>
+          <h2 className="mb-2 text-xl">ETL run & transformation succeeded!</h2>
           <p className="text-text-muted mb-6">{approveResult.message}</p>
 
-          <div className="max-w-[550px] mx-auto text-left bg-bg-muted p-5 rounded-md mb-6 dark:bg-bg-card">
+          <div className="mx-auto mb-6 max-w-[550px] rounded-lg border border-border-color bg-bg-muted p-5 text-left">
             <div className="flex justify-between mb-2">
               <span>Inserted Records:</span>
               <strong>{approveResult.metrics.records_inserted}</strong>
@@ -425,22 +486,30 @@ export const ETLPage: React.FC = () => {
             <hr className="my-3 border-border-color" />
             <div className="flex justify-between font-bold">
               <span>Source-to-Warehouse Reconciliation:</span>
-              <span className={`badge ${approveResult.metrics.is_reconciled ? "badge-success" : "badge-danger"}`}>
+              <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${approveResult.metrics.is_reconciled ? "border-success/30 bg-success-bg text-success" : "border-danger/30 bg-danger-bg text-danger"}`}>
                 {approveResult.metrics.is_reconciled ? "MATCH (100% RECONCILED)" : "MISMATCH"}
               </span>
             </div>
           </div>
 
-          <button className="btn btn-primary" onClick={resetWizard}>Import Another File</button>
+          <button className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-text-inverse transition hover:bg-primary-hover" onClick={resetWizard}>Import Another File</button>
         </div>
+      )}
+        </>
       )}
 
       {/* HISTORY TAB */}
       {activeSubTab === "history" && (
-        <div className="card">
-          <h3 className="font-bold mb-4">Import Files History</h3>
-          <div className="table-container">
-            <table className="dwbi-table">
+        <section className="rounded-xl border border-border-color bg-bg-card p-5 shadow-sm">
+          <div className="mb-4 flex items-start gap-3">
+            <div className="rounded-lg bg-info-bg p-2 text-info"><Clock3 size={20} /></div>
+            <div>
+              <h2 className="mb-1 text-lg">Import files history</h2>
+              <p className="text-sm text-text-muted">Review recent uploads and their processing outcomes.</p>
+            </div>
+          </div>
+          <div className="overflow-x-auto rounded-lg border border-border-color">
+            <table className="w-full min-w-[820px] text-left text-sm [&_td]:border-b [&_td]:border-border-color [&_td]:px-4 [&_td]:py-3 [&_th]:bg-bg-muted [&_th]:border-b [&_th]:border-border-color [&_th]:px-4 [&_th]:py-3 [&_th]:text-xs [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-text-muted">
               <thead>
                 <tr>
                   <th>ID</th>
@@ -453,14 +522,16 @@ export const ETLPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {history.map((row) => (
+                {history.length === 0 ? (
+                  <tr><td colSpan={7} className="px-4 py-10 text-center text-text-muted">No import history available yet.</td></tr>
+                ) : history.map((row) => (
                   <tr key={row.import_file_id}>
                     <td>#{row.import_file_id}</td>
                     <td><strong>{row.target_entity}</strong></td>
                     <td>{row.original_filename}</td>
                     <td>{(row.size_bytes / 1024).toFixed(1)} KB</td>
                     <td>
-                      <span className={`badge ${row.status === "loaded" ? "badge-success" : row.status === "failed" ? "badge-danger" : "badge-info"}`}>
+                      <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${row.status === "loaded" ? "border-success/30 bg-success-bg text-success" : row.status === "failed" ? "border-danger/30 bg-danger-bg text-danger" : "border-info/30 bg-info-bg text-info"}`}>
                         {row.status}
                       </span>
                     </td>
@@ -471,15 +542,21 @@ export const ETLPage: React.FC = () => {
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
       )}
 
       {/* RECONCILIATION TAB */}
       {activeSubTab === "reconciliation" && (
-        <div className="card">
-          <h3 className="font-bold mb-4">Source vs Destination Reconciliation Log</h3>
-          <div className="table-container">
-            <table className="dwbi-table">
+        <section className="rounded-xl border border-border-color bg-bg-card p-5 shadow-sm">
+          <div className="mb-4 flex items-start gap-3">
+            <div className="rounded-lg bg-success-bg p-2 text-success"><ListChecks size={20} /></div>
+            <div>
+              <h2 className="mb-1 text-lg">Source vs destination reconciliation</h2>
+              <p className="text-sm text-text-muted">Confirm that records read, rejected, and loaded remain traceable.</p>
+            </div>
+          </div>
+          <div className="overflow-x-auto rounded-lg border border-border-color">
+            <table className="w-full min-w-[900px] text-left text-sm [&_td]:border-b [&_td]:border-border-color [&_td]:px-4 [&_td]:py-3 [&_th]:bg-bg-muted [&_th]:border-b [&_th]:border-border-color [&_th]:px-4 [&_th]:py-3 [&_th]:text-xs [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-text-muted">
               <thead>
                 <tr>
                   <th>Run ID</th>
@@ -492,7 +569,9 @@ export const ETLPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {reconciliations.map((rec) => (
+                {reconciliations.length === 0 ? (
+                  <tr><td colSpan={7} className="px-4 py-10 text-center text-text-muted">No reconciliation records available yet.</td></tr>
+                ) : reconciliations.map((rec) => (
                   <tr key={rec.reconciliation_id}>
                     <td>#{rec.run_id}</td>
                     <td>{rec.source_name}</td>
@@ -500,7 +579,7 @@ export const ETLPage: React.FC = () => {
                     <td>{rec.expected_count}</td>
                     <td>{rec.loaded_count}</td>
                     <td>
-                      <span className={`badge ${rec.is_match ? "badge-success" : "badge-danger"}`}>
+                      <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${rec.is_match ? "border-success/30 bg-success-bg text-success" : "border-danger/30 bg-danger-bg text-danger"}`}>
                         {rec.is_match ? "MATCH" : "MISMATCH"}
                       </span>
                     </td>
@@ -510,7 +589,7 @@ export const ETLPage: React.FC = () => {
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
       )}
     </div>
   );

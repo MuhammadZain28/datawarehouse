@@ -1,4 +1,4 @@
-// components/layout/Header.tsx
+﻿// components/layout/Header.tsx
 import { useEffect, useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { Search, Bell, Info, ChevronDown, User, LogOut, School } from "lucide-react";
@@ -44,7 +44,7 @@ export default function Header({ admin, onLogout }: HeaderProps) {
     <header className="sticky top-0 z-40 w-full px-3 py-3.5 flex items-center justify-between">
       {/* Left: Brand & Navigation */}
       <div className="flex items-center space-x-8 min-w-0">
-        <NavLink to="/" className="flex items-center space-x-2.5 shrink-0 bg-white dark:bg-black rounded-full p-1">
+        <NavLink to="/" className="flex items-center space-x-2.5 shrink-0 bg-[var(--color-bg-sidebar)]  rounded-full p-1">
           <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-text-inverse shadow-sm">
             <School className="w-4 h-4" />
           </div>
@@ -53,16 +53,16 @@ export default function Header({ admin, onLogout }: HeaderProps) {
           </span>
         </NavLink>
 
-        <nav className="hidden lg:flex items-center space-x-1 bg-white dark:bg-black rounded-full p-1" aria-label="Sections">
+        <nav className="hidden lg:flex items-center space-x-1 bg-[var(--color-bg-sidebar)]  rounded-full p-1" aria-label="Sections">
           {NAV_LINKS.map(({ to, label, end }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
               className={({ isActive }) =>
-                `px-4 py-2 text-sm font-medium rounded-full text-white transition-all ${
+                `px-4 py-2 text-sm font-medium rounded-full text-[var(--color-text-inverse)] transition-all ${
                   isActive
-                    ? "bg-dark-accent"
+                    ? "bg-[var(--color-dark-accent)]"
                     : "hover:text-main hover:bg-bg-muted"
                 }`
               }
@@ -145,3 +145,5 @@ export default function Header({ admin, onLogout }: HeaderProps) {
     </header>
   );
 }
+
+

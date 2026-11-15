@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+﻿import React, { useState } from "react";
 import { Send, Code, Clock, ShieldCheck, AlertCircle, Sparkles } from "lucide-react";
 import { api } from "../../api/client";
 
@@ -111,7 +111,7 @@ export const AskTheDataView: React.FC = () => {
 
               {/* Expandable SQL Preview */}
               {showSql && (
-                <div className="bg-slate-900 text-cyan-400 p-3.5 rounded-sm font-mono text-sm overflow-x-auto">
+                <div className="bg-[var(--color-bg-muted)] text-[var(--color-text-muted)] p-3.5 rounded-sm font-mono text-sm overflow-x-auto">
                   <pre>{response.generated_sql}</pre>
                 </div>
               )}
@@ -159,4 +159,5 @@ export const AskTheDataView: React.FC = () => {
     </div>
   );
 };
+
 

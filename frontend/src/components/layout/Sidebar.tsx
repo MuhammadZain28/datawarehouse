@@ -1,4 +1,4 @@
-// components/Sidebar.tsx
+﻿// components/Sidebar.tsx
 import { NavLink } from "react-router-dom";
 import {
   School,
@@ -55,9 +55,9 @@ function Tip({ children }: { children: React.ReactNode }) {
 const baseBtn =
   "group relative flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500";
 const idleBtn =
-  "text-slate-400 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-white";
+  "text-[var(--color-text-muted)] hover:bg-[var(--color-bg-muted)] hover:text-[var(--color-text-main)] dark:text-[var(--color-text-muted)] dark:hover:bg-[var(--color-bg-muted)] dark:hover:text-[var(--color-text-main)]";
 const activeBtn =
-  "bg-slate-900 text-white shadow-md dark:bg-white dark:text-slate-900";
+  "bg-[var(--color-dark-accent)] text-[var(--color-text-inverse)] shadow-md dark:bg-[var(--color-dark-accent)] dark:text-[var(--color-text-inverse)]";
 
 export default function Sidebar({
   admin,
@@ -74,7 +74,7 @@ export default function Sidebar({
     >
       {/* Top: logo + theme switch */}
       <div className="flex flex-col items-center gap-4">
-        <div className="flex flex-col items-center gap-1 bg-white dark:bg-black rounded-full p-1">
+        <div className="flex flex-col items-center gap-1 bg-[var(--color-bg-card)] dark:bg-[var(--color-bg-sidebar)] rounded-full p-1">
           <button
             type="button"
             onClick={() => isDark && toggleTheme()}
@@ -99,7 +99,7 @@ export default function Sidebar({
       </div>
 
       {/* Middle: navigation */}
-      <nav className="flex flex-col items-center gap-2 overflow-y-auto overflow-hidden py-2 bg-white dark:bg-black rounded-full p-1">
+      <nav className="flex flex-col items-center gap-2 py-2 bg-[var(--color-bg-card)] dark:bg-[var(--color-bg-sidebar)] rounded-full p-1">
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
@@ -118,14 +118,14 @@ export default function Sidebar({
 
       {/* Bottom: user + sign out */}
       {admin && (
-        <div className="flex flex-col items-center gap-2">
+        <div className="flex flex-col items-center gap-2 bg-bg-sidebar rounded-full p-1">
           <div
-            className="group relative flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-sm font-semibold uppercase text-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            className="group relative flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-bg-muted)] text-sm font-semibold uppercase text-[var(--color-text-main)] dark:bg-[var(--color-bg-muted)] dark:text-[var(--color-text-muted)]"
             aria-label={`${admin.username}, Administrator`}
           >
             {admin.username.charAt(0)}
             <Tip>
-              {admin.username} · Administrator
+              {admin.username} Â· Administrator
             </Tip>
           </div>
           <button
@@ -142,3 +142,8 @@ export default function Sidebar({
     </aside>
   );
 }
+
+
+
+
+

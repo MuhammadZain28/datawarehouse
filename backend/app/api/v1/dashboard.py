@@ -74,6 +74,30 @@ def get_executive_overview(
         FROM warehouse.vw_fee_summary;
     """)).mappings().first() or {}
 
+    monthly_fee_collections = db.execute(text("""
+        WITH months AS (
+            SELECT month_start::date
+            FROM generate_series(
+                date_trunc('month', current_date) - interval '2 months',
+                date_trunc('month', current_date),
+                interval '1 month'
+            ) AS series(month_start)
+        ),
+        collections AS (
+            SELECT
+                make_date(calendar_year, month_number, 1) AS month_start,
+                sum(amount_collected) AS amount_collected
+            FROM warehouse.vw_fee_collection_monthly
+            GROUP BY calendar_year, month_number
+        )
+        SELECT
+            to_char(months.month_start, 'Mon') AS month,
+            COALESCE(collections.amount_collected, 0) AS amount_collected
+        FROM months
+        LEFT JOIN collections ON collections.month_start = months.month_start
+        ORDER BY months.month_start;
+    """)).mappings().all()
+
     # 5. Data Quality & ETL Health
     dq_stats = db.execute(text("""
         SELECT
@@ -89,7 +113,10 @@ def get_executive_overview(
         "students": dict(student_stats),
         "attendance": dict(attendance_stats),
         "academics": dict(academic_stats),
-        "finance": dict(fee_stats),
+        "finance": {
+            **dict(fee_stats),
+            "monthly_fee_collections": [dict(row) for row in monthly_fee_collections],
+        },
         "data_quality": dict(dq_stats),
     }
 

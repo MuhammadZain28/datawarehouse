@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+﻿import React, { useState, useEffect } from "react";
 import {
   Upload,
   CheckCircle,
@@ -217,7 +217,7 @@ export const ETLPipelineView: React.FC = () => {
                 </div>
               )}
 
-              <div className="border-2 border-dashed border-border-color p-9 text-center rounded-md bg-slate-50">
+              <div className="border-2 border-dashed border-border-color p-9 text-center rounded-md bg-[var(--color-bg-muted)]">
                 <FileSpreadsheet size={40} className="mx-auto mb-3 text-primary" />
                 <div className="font-semibold text-base mb-1.5">Select CSV or Excel (.xlsx) file</div>
                 <div className="text-text-muted text-sm mb-4">Paper register transcriptions, attendance logs, student files, exams or invoices</div>
@@ -558,3 +558,4 @@ export const ETLPipelineView: React.FC = () => {
     </div>
   );
 };
+
