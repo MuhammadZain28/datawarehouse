@@ -70,7 +70,7 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
         />
         <div
           aria-hidden
-          className="pointer-events-none absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-black/10 blur-3xl"
+          className="pointer-events-none absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-black/5 blur-3xl"
         />
 
         <div className="relative flex items-center gap-3">
@@ -232,6 +232,7 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
     </div>
   );
 }
+
 
 
 

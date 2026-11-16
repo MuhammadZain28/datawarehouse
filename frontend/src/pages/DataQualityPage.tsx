@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { Check } from "lucide-react";
 import { api } from "../api/client";
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
+
+const QUALITY_COLORS = ["var(--chart-teal)", "var(--chart-amber)"];
 
 export const DataQualityPage: React.FC = () => {
   const [data, setData] = useState<{ rule_breakdown: any[]; unresolved_rejections: any[] }>({
@@ -28,11 +31,30 @@ export const DataQualityPage: React.FC = () => {
       console.error(err);
     }
   };
+  const qualityStatus = [
+    { name: "Resolved", value: data.rule_breakdown.reduce((total, row) => total + Math.max(Number(row.count || 0) - Number(row.unresolved_count || 0), 0), 0) },
+    { name: "Pending", value: data.rule_breakdown.reduce((total, row) => total + Number(row.unresolved_count || 0), 0) },
+  ].filter((item) => item.value > 0);
 
   return (
     <div className="flex flex-col gap-6">
+      {qualityStatus.length > 0 && (
+        <div className="card p-5">
+          <h3 className="font-bold mb-4">Quality Issues by Status</h3>
+          <div className="analytics-chart">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie data={qualityStatus} dataKey="value" nameKey="name" innerRadius={55} outerRadius={85} paddingAngle={4} stroke="none">
+                  {qualityStatus.map((entry, index) => <Cell key={entry.name} fill={QUALITY_COLORS[index]} />)}
+                </Pie>
+                <Tooltip contentStyle={{ backgroundColor: "var(--chart-tooltip-bg)", border: "1px solid var(--chart-tooltip-border)", borderRadius: "10px", color: "var(--chart-tooltip-text)" }} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      )}
       {/* Rule Violations Frequency */}
-      <div className="card">
+      <div className="card p-5">
         <h3 className="font-bold mb-4">Data Quality Rule Violations Summary</h3>
         {loading ? (
           <div>Loading quality audit data...</div>
@@ -67,7 +89,7 @@ export const DataQualityPage: React.FC = () => {
       </div>
 
       {/* Unresolved Records Table */}
-      <div className="card">
+      <div className="card p-5">
         <h3 className="font-bold mb-4">Unresolved Rejected Records</h3>
         {data.unresolved_rejections.length === 0 ? (
           <div className="p-5 bg-success-bg text-success rounded-sm">

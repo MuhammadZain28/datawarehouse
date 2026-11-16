@@ -1,7 +1,6 @@
 ﻿// components/Sidebar.tsx
 import { NavLink } from "react-router-dom";
 import {
-  School,
   LayoutDashboard,
   UploadCloud,
   Users,
@@ -45,7 +44,7 @@ function Tip({ children }: { children: React.ReactNode }) {
   return (
     <span
       role="tooltip"
-      className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-full bg-black px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 dark:bg-white dark:text-black"
+      className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-full bg-black px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 dark:bg-[var(--color-text-main)] dark:text-[var(--color-bg-main)]"
     >
       {children}
     </span>
@@ -53,7 +52,7 @@ function Tip({ children }: { children: React.ReactNode }) {
 }
 
 const baseBtn =
-  "group relative flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500";
+  "group relative flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)]";
 const idleBtn =
   "text-[var(--color-text-muted)] hover:bg-[var(--color-bg-muted)] hover:text-[var(--color-text-main)] dark:text-[var(--color-text-muted)] dark:hover:bg-[var(--color-bg-muted)] dark:hover:text-[var(--color-text-main)]";
 const activeBtn =
@@ -80,7 +79,7 @@ export default function Sidebar({
             onClick={() => isDark && toggleTheme()}
             aria-label="Light mode"
             aria-pressed={!isDark}
-            className={`${baseBtn} h-8 w-8 ${!isDark ? "text-orange-500" : idleBtn}`}
+            className={`${baseBtn} h-8 w-8 ${!isDark ? "text-[var(--color-primary)]" : idleBtn}`}
           >
             <Sun size={16} />
             <Tip>Light mode</Tip>
@@ -90,7 +89,7 @@ export default function Sidebar({
             onClick={() => !isDark && toggleTheme()}
             aria-label="Dark mode"
             aria-pressed={isDark}
-            className={`${baseBtn} h-8 w-8 ${isDark ? "text-orange-400" : idleBtn}`}
+            className={`${baseBtn} h-8 w-8 ${isDark ? "text-[var(--color-primary)]" : idleBtn}`}
           >
             <Moon size={16} />
             <Tip>Dark mode</Tip>
@@ -142,6 +141,10 @@ export default function Sidebar({
     </aside>
   );
 }
+
+
+
+
 
 
 

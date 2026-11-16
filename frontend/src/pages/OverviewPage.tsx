@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useMemo } from "react";
+﻿import React, { useEffect, useState } from "react";
 import {
   Users,
   CalendarCheck,
@@ -19,23 +19,24 @@ import {
   LineChart,
   Line,
 } from "recharts";
-import { api } from "../api/client";
 import { ExecutiveOverview } from "../types";
+import { api } from "../api/client";
 
 const COLORS = [
-  "var(--color-primary)", // vermilion #ea4c23, the brand colour
-  "var(--chart-teal)",
+  "var(--chart-primary)",
   "var(--chart-amber)",
-  "var(--chart-sky)",
+  "var(--chart-teal)",
   "var(--chart-violet)",
+  "var(--chart-sky)",
 ];
+
 export const executiveOverview: ExecutiveOverview = {
   students: {
     total_students: 1450,
     active_students: 1180,
-    inactive_students: 45,
     graduated_students: 175,
     withdrawn_students: 50,
+    inactive_students: 45,
   },
 
   attendance: {
@@ -85,21 +86,22 @@ export const executiveOverview: ExecutiveOverview = {
     failed_etl_runs: 2,
   },
 };
+
+
 export const OverviewPage: React.FC = () => {
-  const [data, setData] = useState<ExecutiveOverview | null>(executiveOverview);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [data, setData] = useState<ExecutiveOverview | null>(null);
 
-  // useEffect(() => {
-  //   loadOverview();
-  // }, []);
+  useEffect(() => {
+    loadOverview();
+  }, []);
 
   const loadOverview = async () => {
-    setLoading(true);
     try {
+      setLoading(true);
       const res = await api.getOverview();
       setData(res);
-      console.log("Executive Overview Data:", res);
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -122,8 +124,8 @@ export const OverviewPage: React.FC = () => {
   // Student status distribution for Pie Chart
   const studentStatusData = [
     { name: "Active", value: Number(data.students.active_students) },
-    { name: "Inactive", value: Number(data.students.inactive_students) },
     { name: "Graduated", value: Number(data.students.graduated_students) },
+    { name: "Inactive", value: Number(data.students.inactive_students) },
     { name: "Withdrawn", value: Number(data.students.withdrawn_students) },
   ].filter((d) => d.value > 0);
 
@@ -134,14 +136,37 @@ export const OverviewPage: React.FC = () => {
     { category: "Outstanding", amount: Number(data.finance.total_outstanding) },
   ];
 
-  const coloredData = useMemo(
-    () =>
-      studentStatusData.map((d, i) => ({
+  const coloredData = studentStatusData.map((d, i) => ({
         ...d,
         fill: COLORS[i % COLORS.length],
-      })),
-    [studentStatusData]
+      }));
+
+
+  const quality = data.data_quality;
+
+  const processedRecords =
+    quality.total_loaded +
+    quality.total_duplicates +
+    quality.total_rejected;
+
+  const unprocessedRecords = Math.max(
+    0,
+    quality.total_staged - processedRecords
   );
+
+  const errorRecords = quality.total_rejected + unprocessedRecords;
+
+  const chartData = [
+    {
+      name: "Records",
+      loaded: quality.total_loaded,
+      duplicates: quality.total_duplicates,
+      errors: errorRecords,
+    },
+  ];
+
+  const total = quality.total_staged;
+
   return (
     <>
       <h1 className="text-2xl font-bold">Welcome to the Admin Dashboard</h1>
@@ -150,6 +175,12 @@ export const OverviewPage: React.FC = () => {
         {/* Student Status Distribution */}
         <div className="bg-bg-card rounded-lg p-4">
           <h3 className="font-bold mb-4">Student Status Distribution</h3>
+          <div className="flex justify-between items-center text-xs mb-2">
+            <div className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-primary"></span><span>Active</span></div>
+            <div className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-(--chart-amber)"></span><span>Graduated</span></div>
+            <div className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-(--chart-teal)"></span><span>Inactive</span></div>
+            <div className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-(--chart-violet)"></span><span>Withdrawn</span></div>
+          </div>
           <div className="w-full h-65 bg-primary-light rounded-md p-2">
             {studentStatusData.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
@@ -164,7 +195,7 @@ export const OverviewPage: React.FC = () => {
                     cornerRadius={8}
                     dataKey="value"
                     stroke="none"
-                    label={false}
+                    label={true}
                   />
 
                   <Tooltip
@@ -253,7 +284,7 @@ export const OverviewPage: React.FC = () => {
 
         {/* Monthly Fee Collections */}
         <div className="bg-bg-card rounded-lg p-4">
-          <h3 className="font-bold mb-4">Monthly Fee Collections</h3>
+          <h3 className="font-bold mb-4">Total Fee Collections</h3>
           <div className="w-full h-65 bg-primary-light rounded-md p-2">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
@@ -263,7 +294,7 @@ export const OverviewPage: React.FC = () => {
               >
                 <CartesianGrid
                   vertical={false}
-                  stroke="var(--border-color)"
+                  stroke="var(--chart-grid)"
                   strokeDasharray="3 3"
                 />
 
@@ -271,22 +302,22 @@ export const OverviewPage: React.FC = () => {
                   dataKey="category"
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+                  tick={{ fill: "var(--chart-axis)", fontSize: 12 }}
                   dy={8}
                 />
 
                 <YAxis
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+                  tick={{ fill: "var(--chart-axis)", fontSize: 12 }}
                   tickFormatter={(v) => `$${v}`}
                 />
 
                 <Tooltip
-                  cursor={{ fill: "var(--muted)", opacity: 0.25 }}
+                  cursor={{ fill: "var(--chart-hover)", opacity: 0.25 }}
                   contentStyle={{
-                    backgroundColor: "var(--card)",
-                    border: "1px solid var(--border-color)",
+                    backgroundColor: "var(--chart-tooltip-bg)",
+                    border: "1px solid var(--chart-tooltip-border)",
                     borderRadius: "10px",
                     boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
                   }}
@@ -305,29 +336,100 @@ export const OverviewPage: React.FC = () => {
               </BarChart>
             </ResponsiveContainer>
           </div>
+          <div className="flex gap-2 text-xs">
+            <span>Invoiced: {data.finance.total_invoiced}</span>
+            <span>Collected: {data.finance.total_collected}</span>
+            <span>Outstanding:  {data.finance.total_outstanding}</span>
+          </div>
         </div>
       </div>
 
       <div className="grid grid-cols-3 gap-4 mt-6">
+
         {/* Data Quality Health Alert Card */}
-        <div className="flex items-center justify-between bg-bg-main border-l-4 border-primary">
-          <div className="flex items-center gap-4">
-            <div className="w-10.5 h-10.5 rounded-full bg-primary-light text-primary flex items-center justify-center dark:bg-[var(--color-primary-muted)]/30">
-              <ShieldCheck size={24} />
+        <div className="flex flex-col justify-between gap-4 bg-bg-card rounded-lg p-4">
+          <div className="flex flex-col gap-4">
+            <div className="flex justify-start items-center gap-4">
+              <div className="w-10.5 h-10.5 rounded-full bg-primary-light text-primary flex items-center justify-center dark:bg-primary-muted/30">
+                <ShieldCheck size={24} />
+              </div>
+              <div className="font-bold text-base">
+                Data Integrity & Quality Health
+              </div>
+            </div>
+
+            <span className={`grid place-self-end badge ${data.data_quality.unresolved_errors === 0 ? "badge-success" : "badge-warning"}`}>
+              {data.data_quality.unresolved_errors === 0
+                ? "100% HEALTHY"
+                : `${data.data_quality.unresolved_errors} ISSUES PENDING`}
+            </span>
+          </div>
+
+          {/* Loading Progress */}
+          <div className="flex flex-col gap-4 bg-bg-muted rounded-md p-3">
+
+            <div>Total Staged Records : <strong>{data.data_quality.total_staged}</strong></div>
+            <div className="w-full h-6 flex overflow-hidden rounded-full bg-bg-muted">
+              <div
+                className="h-full bg-(--chart-teal) rounded-l-full"
+                style={{
+                  width: `${(chartData[0].loaded / total) * 100}%`,
+                }}
+              />
+
+              <div
+                className="h-full bg-(--chart-amber)"
+                style={{
+                  width: `${(chartData[0].duplicates / total) * 100}%`,
+                }}
+              />
+
+              <div
+                className="h-full bg-danger rounded-r-full"
+                style={{
+                  width: `${(chartData[0].errors / total) * 100}%`,
+                }}
+              />
+            </div>
+
+
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-text-muted mb-4">
+              <span className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-(--chart-teal)" />
+                Loaded: <strong>{chartData[0].loaded}</strong>
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-(--chart-amber)" />
+                Duplicates: <strong>{chartData[0].duplicates}</strong>
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-danger" />
+                Errors: <strong>{chartData[0].errors}</strong>
+              </span>
+            </div>
+          </div>
+          {/* Quality Indicators */}
+          <div className="grid grid-cols-3 gap-3 p-2 bg-primary rounded-md text-text-inverse text-xs">
+            <div>
+              <div className="text-xs">Unresolved Errors</div>
+              <div className="font-bold text-lg">{data.data_quality.unresolved_errors}</div>
             </div>
             <div>
-              <div className="font-bold text-base">Data Warehouse Integrity & Quality Health</div>
-              <div className="text-text-muted text-sm">
-                Total Staged Records: <strong>{data.data_quality.total_staged}</strong> | Successfully Loaded: <strong>{data.data_quality.total_loaded}</strong> | Unresolved Quality Errors: <strong>{data.data_quality.unresolved_errors}</strong>
+              <div className="text-xs">Failed ETL Runs</div>
+              <div className="font-bold text-lg">{data.data_quality.failed_etl_runs}</div>
+            </div>
+            <div>
+              <div className="text-xs">Pending Records</div>
+              <div className="font-bold text-lg">
+                {data.data_quality.total_staged -
+                  (data.data_quality.total_loaded +
+                    data.data_quality.total_duplicates +
+                    data.data_quality.total_rejected + data.data_quality.unresolved_errors + data.data_quality.failed_etl_runs)}
               </div>
             </div>
           </div>
-          <div className="flex gap-2">
-            <span className={`badge ${data.data_quality.unresolved_errors === 0 ? "badge-success" : "badge-warning"}`}>
-              {data.data_quality.unresolved_errors === 0 ? "100% HEALTHY" : `${data.data_quality.unresolved_errors} ISSUES PENDING`}
-            </span>
-          </div>
         </div>
+
 
         {/* Monthly Fee Collections */}
         <div className="bg-bg-card rounded-lg p-4 col-span-2">
@@ -340,7 +442,7 @@ export const OverviewPage: React.FC = () => {
               >
                 <CartesianGrid
                   vertical={false}
-                  stroke="var(--border-color)"
+                  stroke="var(--chart-grid)"
                   strokeDasharray="3 3"
                 />
 
@@ -348,26 +450,26 @@ export const OverviewPage: React.FC = () => {
                   dataKey="month"
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+                  tick={{ fill: "var(--chart-axis)", fontSize: 12 }}
                   dy={8}
                 />
 
                 <YAxis
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+                  tick={{ fill: "var(--chart-axis)", fontSize: 12 }}
                   tickFormatter={(v) => `Rs. ${v.toLocaleString()}`}
                 />
 
                 <Tooltip
-                  cursor={{ stroke: "var(--border-color)", strokeDasharray: "3 3" }}
+                  cursor={{ stroke: "var(--chart-grid)", strokeDasharray: "3 3" }}
                   contentStyle={{
-                    backgroundColor: "var(--color-bg-card)",
-                    border: "1px solid var(--border-color)",
+                    backgroundColor: "var(--chart-tooltip-bg)",
+                    border: "1px solid var(--chart-tooltip-border)",
                     borderRadius: "10px",
                     boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
                   }}
-                  formatter={(value: number | string | undefined) => [
+                  formatter={(value: any) => [
                     `Rs. ${Number(value ?? 0).toLocaleString()}`,
                     "Collected",
                   ]}

@@ -45,7 +45,9 @@ class ETLPipeline:
         # Check idempotency: uq_import_file_content (target_entity, file_sha256)
         existing = self.db.execute(
             text("""
-                SELECT import_file_id, status, uploaded_at, rows_total, rows_valid, rows_rejected
+                SELECT import_file_id, target_entity, original_filename, stored_path,
+                       file_sha256, size_bytes, status, uploaded_at,
+                       rows_total, rows_valid, rows_rejected
                 FROM management.import_files
                 WHERE target_entity = :entity AND file_sha256 = :sha256;
             """),
@@ -53,15 +55,24 @@ class ETLPipeline:
         ).fetchone()
 
         if existing:
+            existing_path = Path(existing[3])
+            inspection = Extractor.inspect_file(existing_path) if existing_path.exists() else {"headers": [], "preview_sample": []}
             return {
                 "is_duplicate": True,
                 "message": f"This file was already uploaded for entity '{target_entity}'.",
                 "import_file_id": existing[0],
-                "status": existing[1],
-                "uploaded_at": str(existing[2]),
-                "rows_total": existing[3],
-                "rows_valid": existing[4],
-                "rows_rejected": existing[5],
+                "target_entity": existing[1],
+                "original_filename": existing[2],
+                "file_sha256": existing[4],
+                "size_bytes": existing[5],
+                "status": existing[6],
+                "uploaded_at": str(existing[7]),
+                "rows_total": existing[8],
+                "rows_valid": existing[9],
+                "rows_rejected": existing[10],
+                "headers": inspection["headers"],
+                "suggested_mapping": Cleaner.auto_map_headers(inspection["headers"], target_entity),
+                "preview_sample": inspection["preview_sample"],
             }
 
         # Insert new import_file record
@@ -197,6 +208,22 @@ class ETLPipeline:
         if current_status not in ["validated", "uploaded"]:
             raise ValueError(f"Cannot approve import in status '{current_status}'. Must be 'validated'.")
 
+        run = self.db.execute(
+            text("""
+                SELECT run_id, status
+                FROM management.etl_job_runs
+                WHERE run_id = :run_id AND import_file_id = :import_file_id;
+            """),
+            {"run_id": run_id, "import_file_id": import_file_id},
+        ).fetchone()
+        if not run:
+            raise ValueError(
+                f"ETL run #{run_id} was not found for import file #{import_file_id}. "
+                "Validate the import again before approving it."
+            )
+        if run[1] != "running":
+            raise ValueError(f"ETL run #{run_id} is already '{run[1]}' and cannot be approved.")
+
         # Mark import approved & loading
         self.db.execute(
             text("""
@@ -305,18 +332,24 @@ class ETLPipeline:
 
         except Exception as e:
             self.db.rollback()
-            # Record run error in etl_run_errors
-            self.db.execute(
-                text("""
-                    INSERT INTO management.etl_run_errors (run_id, step, message, detail)
-                    VALUES (:run_id, 'load', :msg, CAST(:detail AS jsonb));
-                """),
-                {"run_id": run_id, "msg": str(e), "detail": json.dumps({"status": "aborted"})}
-            )
-            self.db.execute(
-                text("UPDATE management.etl_job_runs SET status = 'failed', finished_at = now(), error_summary = :err WHERE run_id = :run_id;"),
-                {"err": str(e), "run_id": run_id}
-            )
+            # The run is normally guaranteed by the preflight check, but keep
+            # error reporting safe if it was removed between statements.
+            run_exists = self.db.execute(
+                text("SELECT 1 FROM management.etl_job_runs WHERE run_id = :run_id;"),
+                {"run_id": run_id},
+            ).scalar()
+            if run_exists:
+                self.db.execute(
+                    text("""
+                        INSERT INTO management.etl_run_errors (run_id, step, message, detail)
+                        VALUES (:run_id, 'load', :msg, CAST(:detail AS jsonb));
+                    """),
+                    {"run_id": run_id, "msg": str(e), "detail": json.dumps({"status": "aborted"})}
+                )
+                self.db.execute(
+                    text("UPDATE management.etl_job_runs SET status = 'failed', finished_at = now(), error_summary = :err WHERE run_id = :run_id;"),
+                    {"err": str(e), "run_id": run_id}
+                )
             self.db.execute(
                 text("UPDATE management.import_files SET status = 'failed', error_message = :err WHERE import_file_id = :id;"),
                 {"err": str(e), "id": import_file_id}

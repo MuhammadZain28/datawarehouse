@@ -21,7 +21,7 @@ import {
 import { api } from "../../api/client";
 import { ExecutiveOverview } from "../../types";
 
-const COLORS = ["var(--chart-orange)", "var(--chart-emerald)", "var(--chart-amber)", "var(--chart-green)", "var(--chart-indigo)"];
+const COLORS = ["var(--chart-primary)", "var(--chart-amber)", "var(--chart-teal)", "var(--chart-violet)", "var(--chart-sky)"];
 
 export const ExecutiveOverviewView: React.FC = () => {
   const [data, setData] = useState<ExecutiveOverview | null>(null);
@@ -86,7 +86,7 @@ export const ExecutiveOverviewView: React.FC = () => {
         <div className="kpi-card">
           <div className="kpi-info">
             <span className="kpi-label">Overall Attendance</span>
-            <span className={`kpi-val ${Number(data.attendance.overall_attendance_rate) >= 75 ? "positive" : \"negative\"}`}>
+            <span className={`kpi-val ${Number(data.attendance.overall_attendance_rate) >= 75 ? "positive" : "negative"}`}>
               {data.attendance.overall_attendance_rate}%
             </span>
             <span className="text-sm text-text-muted">
@@ -135,11 +135,15 @@ export const ExecutiveOverviewView: React.FC = () => {
           <div className="w-full h-[260px]">
             <ResponsiveContainer>
               <BarChart data={data.finance.monthly_fee_collections} margin={{ top: 10, right: 20, left: 20, bottom: 20 }}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border-color)" />
-                <XAxis dataKey="month" />
-                <YAxis tickFormatter={(v) => `$${v}`} />
-                <Tooltip formatter={(value: any) => [`$${Number(value).toLocaleString()}`, "Amount"]} />
-                <Bar dataKey="amount_collected" fill="var(--color-primary)" radius={[4, 4, 0, 0]} />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--chart-grid)" />
+                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 12 }} />
+                <YAxis axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 12 }} tickFormatter={(v) => `$${v}`} />
+                <Tooltip
+                  cursor={{ fill: "var(--chart-hover)", opacity: 0.25 }}
+                  contentStyle={{ backgroundColor: "var(--chart-tooltip-bg)", border: "1px solid var(--chart-tooltip-border)", borderRadius: "10px", color: "var(--chart-tooltip-text)" }}
+                  formatter={(value: any) => [`$${Number(value).toLocaleString()}`, "Amount"]}
+                />
+                <Bar dataKey="amount_collected" fill="var(--chart-primary)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -164,7 +168,7 @@ export const ExecutiveOverviewView: React.FC = () => {
                       <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                     ))}
                   </Pie>
-                  <Tooltip />
+                  <Tooltip contentStyle={{ backgroundColor: "var(--chart-tooltip-bg)", border: "1px solid var(--chart-tooltip-border)", borderRadius: "10px", color: "var(--chart-tooltip-text)" }} />
                 </PieChart>
               </ResponsiveContainer>
             ) : (

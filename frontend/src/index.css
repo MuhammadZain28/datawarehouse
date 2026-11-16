@@ -78,6 +78,7 @@
 /* Plain CSS variables (no utilities needed) */
 :root {
   /* Chart palette */
+  --chart-primary: var(--color-primary);
   --chart-red: #ea580c;
   --chart-orange: #f97316;
   --chart-amber: #f59e0b;
@@ -94,6 +95,12 @@
   --chart-pink: #ec4899;
   --chart-rose: #f43f5e;
   --chart-slate: #6b7280;
+  --chart-grid: var(--color-border-color);
+  --chart-axis: var(--color-text-muted);
+  --chart-tooltip-bg: var(--color-bg-card);
+  --chart-tooltip-border: var(--color-border-color);
+  --chart-tooltip-text: var(--color-text-main);
+  --chart-hover: var(--color-bg-muted);
 
   /* Surfaces */
   --surface-default: #ffffff;
@@ -188,6 +195,14 @@
   --color-info: #22d3ee;
   --color-info-bg: #12282d;
   --color-info-border: #1d4650;
+
+  --chart-primary: var(--color-primary);
+  --chart-grid: var(--color-border-color);
+  --chart-axis: var(--color-text-muted);
+  --chart-tooltip-bg: var(--color-bg-card);
+  --chart-tooltip-border: var(--color-border-color);
+  --chart-tooltip-text: var(--color-text-main);
+  --chart-hover: var(--color-bg-muted);
 
   /* Shadows */
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 35%);
@@ -381,6 +396,11 @@ li {
 
 .card-accent-warning {
   @apply rounded-xl border-l-4 border-warning shadow-sm;
+}
+
+.analytics-chart {
+  @apply rounded-lg bg-primary-light p-2;
+  height: 260px;
 }
 
 /* =========================================================
@@ -620,12 +640,12 @@ select.input-field {
 }
 
 .dwbi-table th {
-  @apply bg-bg-muted text-xs font-semibold uppercase tracking-wide text-text-muted;
+  @apply bg-text-main text-xs font-semibold uppercase tracking-wide text-text-inverse;
 }
 
 .dwbi-table td,
 .dwbi-table th {
-  @apply px-4 py-3 border-b border-border-color;
+  @apply px-4 py-3;
 }
 
 .dwbi-table tbody tr {
@@ -634,6 +654,10 @@ select.input-field {
 
 .dwbi-table tbody tr:last-child td {
   border-bottom: 0;
+}
+
+.dwbi-table tbody tr:nth-child(even) {
+  @apply bg-bg-muted;
 }
 
 /* =========================================================

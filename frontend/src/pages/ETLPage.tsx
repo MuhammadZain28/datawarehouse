@@ -115,7 +115,10 @@ export const ETLPage: React.FC = () => {
     setLoading(true);
     setErrorMsg(null);
     try {
-      const res = await api.approveImport(uploadResult.import_file_id, /* runId */ 0);
+      if (!validationResult.run_id) {
+        throw new Error("Cannot approve this import because its ETL run was not created. Validate the file again.");
+      }
+      const res = await api.approveImport(uploadResult.import_file_id, validationResult.run_id);
       setApproveResult(res);
       setStage("loaded");
     } catch (err: any) {
@@ -159,11 +162,11 @@ export const ETLPage: React.FC = () => {
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2 rounded-xl border border-border-color bg-bg-card p-2 shadow-sm" role="tablist" aria-label="ETL sections">
+      <div className="flex flex-wrap gap-2 rounded-full border border-border-color bg-bg-card p-2 shadow-sm" role="tablist" aria-label="ETL sections">
         {(["wizard", "history", "reconciliation"] as const).map((tab) => (
           <button
             key={tab}
-            className={`rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
+            className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
               activeSubTab === tab
                 ? "bg-dark-accent text-text-inverse shadow-sm dark:bg-primary dark:text-text-inverse"
                 : "text-text-muted hover:bg-bg-muted hover:text-text-main"
@@ -259,7 +262,7 @@ export const ETLPage: React.FC = () => {
             <div>
               <h2 className="mb-1 text-lg">Inspect headers & field mapping</h2>
               <p className="text-text-muted text-sm">
-                File: <strong>{uploadResult.original_filename}</strong> ({uploadResult.size_bytes} bytes) | SHA-256: <code>{uploadResult.file_sha256.slice(0, 16)}...</code>
+                File: <strong>{uploadResult.original_filename || "Uploaded file"}</strong> ({uploadResult.size_bytes || 0} bytes) | SHA-256: <code>{(uploadResult.file_sha256 || "unavailable").slice(0, 16)}...</code>
               </p>
             </div>
             <button className="rounded-lg border border-border-color px-4 py-2 text-sm font-semibold text-text-main transition hover:bg-bg-muted" onClick={resetWizard}>Cancel</button>
