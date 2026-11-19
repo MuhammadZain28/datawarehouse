@@ -356,3 +356,157 @@ class ETLPipeline:
             )
             self.db.commit()
             raise
+
+    def repair_rejected_record(
+        self,
+        rejected_id: int,
+        corrected_payload: dict[str, Any],
+        apply: bool = False,
+    ) -> dict[str, Any]:
+        """Validate one corrected rejected row and optionally load it."""
+        rejection = self.db.execute(
+            text("""
+                SELECT rejected_id, import_file_id, entity, row_number, is_resolved
+                FROM staging.rejected_records
+                WHERE rejected_id = :rejected_id
+            """),
+            {"rejected_id": rejected_id},
+        ).mappings().first()
+        if not rejection:
+            raise ValueError(f"Rejected record #{rejected_id} was not found.")
+        if rejection["is_resolved"]:
+            raise ValueError(f"Rejected record #{rejected_id} is already resolved.")
+
+        entity = rejection["entity"]
+        validator = Validator(self.db, entity)
+        cleaned = Cleaner.clean_record(
+            corrected_payload,
+            {key: key for key in corrected_payload},
+            entity,
+        )
+        validation = validator.validate_batch([cleaned])
+        if validation.rejected_records:
+            return {
+                "success": False,
+                "valid": False,
+                "applied": False,
+                "rejected_id": rejected_id,
+                "target_entity": entity,
+                "normalized_payload": cleaned,
+                "errors": [error.to_dict() for error in validation.rejected_records],
+            }
+
+        normalized = validation.valid_records[0]
+        normalized.pop("_row_number", None)
+        if not apply:
+            return {
+                "success": True,
+                "valid": True,
+                "applied": False,
+                "rejected_id": rejected_id,
+                "target_entity": entity,
+                "normalized_payload": normalized,
+                "message": "Correction passed validation. Confirm apply to load it.",
+            }
+
+        run_id = self.staging_mgr.create_etl_job_run(
+            source_name=f"repair:{entity}:rejection-{rejected_id}",
+            target_entity=entity,
+            import_file_id=rejection["import_file_id"],
+        )
+        row_number = rejection["row_number"] or 1
+        stored_payload = dict(normalized)
+        normalized["_row_number"] = row_number
+        payload_json = json.dumps(Cleaner.sanitize_for_json(stored_payload), default=str)
+        raw_record_id = None
+
+        try:
+            raw_record_id = self.db.execute(
+                text("""
+                    INSERT INTO staging.raw_records (
+                        etl_run_id, import_file_id, entity, row_number, payload, row_hash, status
+                    )
+                    VALUES (
+                        :run_id, :import_file_id, :entity, :row_number,
+                        CAST(:payload AS jsonb), :row_hash, 'valid'
+                    )
+                    RETURNING raw_record_id
+                """),
+                {
+                    "run_id": run_id,
+                    "import_file_id": rejection["import_file_id"],
+                    "entity": entity,
+                    "row_number": row_number,
+                    "payload": payload_json,
+                    "row_hash": Cleaner.compute_row_hash(stored_payload),
+                },
+            ).scalar()
+            load_metrics = self.loader.load_records(entity, [normalized])
+            self.staging_mgr.mark_raw_records_loaded(run_id, entity, load_metrics.loaded_row_numbers)
+            self.transformer.transform_facts(run_id=run_id)
+
+            reconciliation = self.reconciler.reconcile_and_finish_run(
+                run_id=run_id,
+                entity=entity,
+                validation_result=validation,
+                load_metrics=load_metrics,
+            )
+            self.db.execute(
+                text("""
+                    UPDATE staging.rejected_records
+                    SET is_resolved = true
+                    WHERE rejected_id = :rejected_id
+                """),
+                {"rejected_id": rejected_id},
+            )
+            self.db.execute(
+                text("""
+                    INSERT INTO management.audit_log (
+                        event_type, success, actor, entity_type, entity_id, details
+                    )
+                    VALUES (
+                        'data_upload', true, 'admin', :entity, :entity_id,
+                        CAST(:details AS jsonb)
+                    )
+                """),
+                {
+                    "entity": entity,
+                    "entity_id": str(rejected_id),
+                    "details": json.dumps({
+                        "action": "repair_rejected_record",
+                        "rejected_id": rejected_id,
+                        "run_id": run_id,
+                        "raw_record_id": raw_record_id,
+                    }),
+                },
+            )
+            self.db.commit()
+            return {
+                "success": True,
+                "valid": True,
+                "applied": True,
+                "rejected_id": rejected_id,
+                "target_entity": entity,
+                "run_id": run_id,
+                "raw_record_id": raw_record_id,
+                "normalized_payload": stored_payload,
+                "metrics": {
+                    "records_inserted": load_metrics.inserted,
+                    "records_updated": load_metrics.updated,
+                    "records_unchanged": load_metrics.unchanged,
+                    "is_reconciled": reconciliation["is_match"],
+                },
+                "message": f"Rejected record #{rejected_id} was corrected and loaded.",
+            }
+        except Exception as error:
+            self.db.rollback()
+            self.db.execute(
+                text("""
+                    UPDATE management.etl_job_runs
+                    SET status = 'failed', finished_at = now(), error_summary = :error
+                    WHERE run_id = :run_id
+                """),
+                {"run_id": run_id, "error": str(error)},
+            )
+            self.db.commit()
+            raise

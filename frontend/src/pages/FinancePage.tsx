@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { api } from "../api/client";
+import { useDashboardFilters } from "../context/DashboardFilterContext";
 import {
   Bar,
   BarChart,
@@ -23,12 +24,14 @@ export const FinancePage: React.FC = () => {
     monthly_collections: [],
   });
   const [loading, setLoading] = useState(true);
+  const { filters } = useDashboardFilters();
 
   useEffect(() => {
-    api.getFinanceAnalytics()
+    setLoading(true);
+    api.getFinanceAnalytics(filters)
       .then(setFinance)
       .finally(() => setLoading(false));
-  }, []);
+  }, [filters]);
 
   const chartData = finance.summary.map((row) => ({
     name: row.class_name || row.department_name || row.academic_year,

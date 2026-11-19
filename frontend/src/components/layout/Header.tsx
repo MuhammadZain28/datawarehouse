@@ -19,7 +19,7 @@ const NAV_LINKS = [
 ];
 
 const iconBtn =
-  "w-10 h-10 rounded-full border border-[var(--color-border-color)] bg-[var(--color-bg-card)] flex items-center justify-center text-[var(--color-text-muted)] hover:text-[var(--color-text-main)] hover:border-[var(--color-border-focus)] transition-all shadow-[var(--shadow-sm)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)]";
+  "w-10 h-10 rounded-full border border-border-color bg-bg-card flex items-center justify-center text-text-muted hover:text-text-main hover:border-border-focus transition-all shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-border-focus";
 
 export default function Header({ admin, onLogout }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -44,7 +44,7 @@ export default function Header({ admin, onLogout }: HeaderProps) {
     <header className="sticky top-0 z-40 w-full px-3 py-3.5 flex items-center justify-between">
       {/* Left: Brand & Navigation */}
       <div className="flex items-center space-x-8 min-w-0">
-        <NavLink to="/" className="flex items-center space-x-2.5 shrink-0 bg-[var(--color-bg-sidebar)]  rounded-full p-1">
+        <NavLink to="/" className="flex items-center space-x-2.5 bg-bg-card shrink-0 rounded-full p-1 shadow-md">
           <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-text-inverse shadow-sm">
             <School className="w-4 h-4" />
           </div>
@@ -53,17 +53,17 @@ export default function Header({ admin, onLogout }: HeaderProps) {
           </span>
         </NavLink>
 
-        <nav className="hidden lg:flex items-center space-x-1 bg-[var(--color-bg-sidebar)]  rounded-full p-1" aria-label="Sections">
+        <nav className="hidden lg:flex items-center space-x-1 bg-bg-card rounded-full p-1 shadow-md" aria-label="Sections">
           {NAV_LINKS.map(({ to, label, end }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
               className={({ isActive }) =>
-                `px-4 py-2 text-sm font-medium rounded-full text-[var(--color-text-inverse)] transition-all ${
+                `px-4 py-2 text-sm font-medium rounded-full text-text-inverse transition-all ${
                   isActive
-                    ? "bg-[var(--color-dark-accent)]"
-                    : "hover:text-main hover:bg-bg-muted"
+                    ? "bg-bg-inverse text-2xl text-text-inverse shadow-md"
+                    : "text-text-main hover:bg-bg-muted"
                 }`
               }
             >
@@ -94,21 +94,21 @@ export default function Header({ admin, onLogout }: HeaderProps) {
             onClick={() => setMenuOpen((o) => !o)}
             aria-haspopup="menu"
             aria-expanded={menuOpen}
-            className="flex items-center space-x-3 pl-2 py-1 pr-3 rounded-full border border-[var(--color-border-color)] bg-[var(--color-bg-card)] shadow-[var(--shadow-sm)] hover:border-[var(--color-border-focus)] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)]"
+            className="flex items-center space-x-3 pl-2 py-1 pr-3 rounded-full border border-border-color bg-bg-card shadow-sm hover:border-border-focus transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
           >
-            <div className="w-8 h-8 rounded-full bg-[var(--color-bg-muted)] flex items-center justify-center text-[var(--color-text-muted)]">
+            <div className="w-8 h-8 rounded-full bg-bg-muted flex items-center justify-center text-text-muted">
               <User className="w-4 h-4" />
             </div>
             <div className="hidden sm:flex flex-col text-left">
-              <span className="text-xs font-semibold text-[var(--color-text-main)] leading-tight">
+              <span className="text-xs font-semibold text-text-main leading-tight">
                 {admin?.username ?? "Guest"}
               </span>
-              <span className="text-[10px] text-[var(--color-text-muted)] leading-tight">
+              <span className="text-[10px] text-text-muted leading-tight">
                 {admin?.email ?? "Administrator"}
               </span>
             </div>
             <ChevronDown
-              className={`w-3.5 h-3.5 text-[var(--color-text-muted)] ml-1 transition-transform ${
+              className={`w-3.5 h-3.5 text-text-muted ml-1 transition-transform ${
                 menuOpen ? "rotate-180" : ""
               }`}
             />
@@ -133,7 +133,7 @@ export default function Header({ admin, onLogout }: HeaderProps) {
                   onLogout?.();
                 }}
                 disabled={!onLogout}
-                className="w-full flex items-center gap-2 px-3 py-2 rounded-full text-sm text-[var(--color-text-main)] hover:bg-[var(--color-bg-muted)] transition-colors disabled:opacity-50"
+                className="w-full flex items-center gap-2 px-3 py-2 rounded-full text-sm text-text-main hover:bg-bg-muted transition-colors disabled:opacity-50"
               >
                 <LogOut className="w-4 h-4" />
                 Sign out

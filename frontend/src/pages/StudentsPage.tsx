@@ -1,16 +1,19 @@
 import React, { useState, useEffect } from "react";
 import { api } from "../api/client";
+import { useDashboardFilters } from "../context/DashboardFilterContext";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 export const StudentsPage: React.FC = () => {
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const { filters } = useDashboardFilters();
 
   useEffect(() => {
-    api.getStudentsAnalytics()
+    setLoading(true);
+    api.getStudentsAnalytics(filters)
       .then(setData)
       .finally(() => setLoading(false));
-  }, []);
+  }, [filters]);
 
   const chartData = data.map((row) => ({
     name: row.class_name || row.department_name || row.academic_year,

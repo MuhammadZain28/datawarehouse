@@ -117,3 +117,31 @@ export interface ExecutiveOverview {
   };
 }
 
+export interface DashboardFilters {
+  academic_year?: string;
+  department?: string;
+  class_name?: string;
+  term?: string;
+  subject?: string;
+  status?: string;
+  payment_method?: string;
+  date_from?: string;
+  date_to?: string;
+}
+
+export interface DashboardFilterField {
+  label: string;
+  placeholder?: string;
+  type?: string;
+  options?: string[];
+  entityKey?: string;
+  allowedEntities?: string[];
+}
+
+export interface AppliedFilter {
+  key: string;
+  label: string;
+  value: string;
+  clear: () => void;
+}
+

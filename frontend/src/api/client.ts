@@ -4,9 +4,10 @@ import {
   ValidationSummaryResponse,
   ApproveResponse,
   ExecutiveOverview,
+  DashboardFilters,
 } from "../types";
 
-const API_BASE_URL = "http://localhost:8000/api/v1";
+const API_BASE_URL = "http://localhost:8765/api/v1";
 
 class ApiClient {
   private token: string | null = null;
@@ -130,34 +131,82 @@ class ApiClient {
     return this.request(`/etl/rejections/${rejectedId}/resolve`, { method: "POST" });
   }
 
+  async repairRejection(rejectedId: number, payload: Record<string, unknown>, apply = false) {
+    return this.request<{
+      success: boolean;
+      valid: boolean;
+      applied: boolean;
+      rejected_id: number;
+      target_entity: string;
+      normalized_payload?: Record<string, unknown>;
+      errors?: Array<{ rule_code: string; reason: string }>;
+      message?: string;
+      run_id?: number;
+    }>(`/etl/rejections/${rejectedId}/repair`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ payload, apply }),
+    });
+  }
+
   async getReconciliation(limit = 20) {
     return this.request<any[]>(`/etl/reconciliation?limit=${limit}`);
   }
 
   // --- Dashboards & Analytics ---
-  async getOverview(): Promise<ExecutiveOverview> {
-    return this.request<ExecutiveOverview>("/dashboard/overview");
+  private query(filters: DashboardFilters = {}) {
+    const params = new URLSearchParams();
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value) params.set(key, value);
+    });
+    const query = params.toString();
+    return query ? `?${query}` : "";
   }
 
-  async getStudentsAnalytics(academicYear?: string) {
-    const q = academicYear ? `?academic_year=${encodeURIComponent(academicYear)}` : "";
-    return this.request<any[]>(`/dashboard/students${q}`);
+  async getOverview(filters: DashboardFilters = {}): Promise<ExecutiveOverview> {
+    return this.request<ExecutiveOverview>(`/dashboard/overview${this.query(filters)}`);
   }
 
-  async getAttendanceAnalytics() {
-    return this.request<{ monthly_trends: any[]; at_risk_students: any[] }>("/dashboard/attendance");
+  async getStudentsAnalytics(filters: DashboardFilters = {}) {
+    return this.request<any[]>(`/dashboard/students${this.query(filters)}`);
   }
 
-  async getAcademicsAnalytics() {
-    return this.request<any[]>("/dashboard/academics");
+  async getAttendanceAnalytics(filters: DashboardFilters = {}) {
+    return this.request<{ monthly_trends: any[]; at_risk_students: any[] }>(`/dashboard/attendance${this.query(filters)}`)
+      .then((data) => {
+        if (Array.isArray(data)) {
+          return { monthly_trends: data, at_risk_students: [] };
+        }
+        return {
+          monthly_trends: Array.isArray(data?.monthly_trends) ? data.monthly_trends : [],
+          at_risk_students: Array.isArray(data?.at_risk_students) ? data.at_risk_students : [],
+        };
+      });
   }
 
-  async getFinanceAnalytics() {
-    return this.request<{ summary: any[]; monthly_collections: any[] }>("/dashboard/finance");
+  async getAcademicsAnalytics(filters: DashboardFilters = {}) {
+    return this.request<any[]>(`/dashboard/academics${this.query(filters)}`);
   }
 
-  async getDataQualityReport() {
-    return this.request<{ rule_breakdown: any[]; unresolved_rejections: any[] }>("/dashboard/data-quality");
+  async getFinanceAnalytics(filters: DashboardFilters = {}) {
+    return this.request<{ summary: any[]; monthly_collections: any[] }>(`/dashboard/finance${this.query(filters)}`);
+  }
+
+  async getDataQualityReport(filters: DashboardFilters = {}) {
+    return this.request<{ rule_breakdown: any[]; unresolved_rejections: any[] }>(`/dashboard/data-quality${this.query(filters)}`)
+      .then((data) => ({
+        rule_breakdown: Array.isArray(data?.rule_breakdown) ? data.rule_breakdown : [],
+        unresolved_rejections: Array.isArray(data?.unresolved_rejections) ? data.unresolved_rejections : [],
+      }));
+  }
+
+  async getSubjects(filters?: Record<string, any>) {
+    const q = filters
+      ? `?${Array.from(new URLSearchParams(
+        Object.entries(filters).filter(([, v]) => v != null && v !== "") as [string, string][],
+      ).entries()).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&")}`
+      : "";
+    return this.request<{ subjects: string[] }>(`/dashboard/subjects${q}`);
   }
 
   // --- Reports ---

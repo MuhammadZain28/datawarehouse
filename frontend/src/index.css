@@ -25,6 +25,7 @@
   --color-bg-muted: #f3f4f6;
   --color-bg-elevated: #ffffff;
   --color-bg-inset: #f9fafb;
+  --color-bg-inverse: #18181b;
 
   /* Text  ->  text-text-main, text-text-muted ... */
   --color-text-main: #18181b;
@@ -158,6 +159,7 @@
   --color-bg-elevated: #111510;
   --color-bg-inset: #0c0d0c;
   --color-dashboard-bg: #090a08;
+  --color-bg-inverse: #f4f5f0;
 
   /* Text */
   --color-text-main: #f4f5f0;
@@ -166,9 +168,9 @@
   --color-text-inverse: #090a08;
 
   /* Borders */
-  --color-border-color: #30332d;
-  --color-border-focus: #a3e635;
-  --color-border-input: #3d4138;
+  --color-border-color: #291810;
+  --color-border-focus: #ea4c23;
+  --color-border-input: #291810;
 
   /* Primary stays vermilion in dark mode */
   --color-primary: #ea4c23;
@@ -274,7 +276,6 @@ video {
 }
 
 a {
-  color: inherit;
   text-decoration: none;
 }
 
@@ -289,7 +290,6 @@ h4,
 h5,
 h6 {
   margin: 0;
-  color: var(--color-text-main);
   font-weight: 700;
   line-height: 1.3;
   letter-spacing: -0.035em;
@@ -327,7 +327,6 @@ h6 {
 
 p {
   margin: 0 0 1rem;
-  color: var(--color-text-muted);
   font-size: 0.875rem;
   line-height: 1.75;
 }
@@ -375,7 +374,7 @@ li {
 ========================================================= */
 
 .card {
-  @apply rounded-xl border border-border-color bg-bg-card shadow-sm;
+  @apply rounded-lg bg-bg-card shadow-md;
 }
 
 .card-strong {
@@ -399,7 +398,7 @@ li {
 }
 
 .analytics-chart {
-  @apply rounded-lg bg-primary-light p-2;
+  @apply rounded-md bg-primary-light p-2;
   height: 260px;
 }
 

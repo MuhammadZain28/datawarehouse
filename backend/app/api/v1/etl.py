@@ -22,6 +22,11 @@ class ApproveRequest(BaseModel):
     run_id: int
 
 
+class RejectionRepairRequest(BaseModel):
+    payload: dict[str, Any]
+    apply: bool = False
+
+
 @router.get("/entities")
 def get_loadable_entities(admin: dict = Depends(get_current_admin)):
     """
@@ -227,17 +232,45 @@ def get_run_rejections(
     ]
 
 
+@router.post("/rejections/{rejected_id}/repair")
+def repair_rejection(
+    rejected_id: int,
+    req: RejectionRepairRequest,
+    admin: dict = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    """Validate a corrected rejection, or load it after explicit confirmation."""
+    pipeline = ETLPipeline(db)
+    try:
+        return pipeline.repair_rejected_record(
+            rejected_id=rejected_id,
+            corrected_payload=req.payload,
+            apply=req.apply,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Repair error: {str(e)}")
+
+
 @router.post("/rejections/{rejected_id}/resolve")
 def resolve_rejection(
     rejected_id: int,
     admin: dict = Depends(get_current_admin),
     db: Session = Depends(get_db)
 ):
-    """Mark a rejected record as resolved."""
-    db.execute(
-        text("UPDATE staging.rejected_records SET is_resolved = true WHERE rejected_id = :id;"),
+    """Retain the legacy manual resolution action for already-reviewed records."""
+    result = db.execute(
+        text("""
+            UPDATE staging.rejected_records
+            SET is_resolved = true
+            WHERE rejected_id = :id AND NOT is_resolved
+            RETURNING rejected_id;
+        """),
         {"id": rejected_id}
-    )
+    ).scalar()
+    if result is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Rejected record not found or already resolved")
     db.commit()
     return {"message": f"Rejected record #{rejected_id} marked as resolved"}
 

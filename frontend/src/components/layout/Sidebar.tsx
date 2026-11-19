@@ -10,7 +10,6 @@ import {
   ShieldCheck,
   FileText,
   Sparkles,
-  Bell,
   LogOut,
   Sun,
   Moon,
@@ -29,7 +28,6 @@ const NAV_ITEMS: NavEntry[] = [
   { to: "/data-quality", label: "Data Quality & Audit", icon: ShieldCheck },
   { to: "/reports", label: "Reports & Exports", icon: FileText },
   { to: "/ask-data", label: "Ask the Data", icon: Sparkles },
-  { to: "/alerts", label: "Alerts", icon: Bell },
 ];
 
 interface SidebarProps {
@@ -44,7 +42,7 @@ function Tip({ children }: { children: React.ReactNode }) {
   return (
     <span
       role="tooltip"
-      className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-full bg-black px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 dark:bg-[var(--color-text-main)] dark:text-[var(--color-bg-main)]"
+      className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 whitespace-nowrap rounded-full bg-black px-2.5 py-1.5 text-xs font-medium text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
     >
       {children}
     </span>
@@ -54,9 +52,9 @@ function Tip({ children }: { children: React.ReactNode }) {
 const baseBtn =
   "group relative flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)]";
 const idleBtn =
-  "text-[var(--color-text-muted)] hover:bg-[var(--color-bg-muted)] hover:text-[var(--color-text-main)] dark:text-[var(--color-text-muted)] dark:hover:bg-[var(--color-bg-muted)] dark:hover:text-[var(--color-text-main)]";
+  "text-text-main hover:bg-bg-muted hover:text-text-main";
 const activeBtn =
-  "bg-[var(--color-dark-accent)] text-[var(--color-text-inverse)] shadow-md dark:bg-[var(--color-dark-accent)] dark:text-[var(--color-text-inverse)]";
+  "bg-bg-inverse text-text-inverse shadow-md";
 
 export default function Sidebar({
   admin,
@@ -69,17 +67,17 @@ export default function Sidebar({
   return (
     <aside
       aria-label="Primary"
-      className="sticky top-0 flex w-17 shrink-0 flex-col items-center justify-between gap-2"
+      className="sticky top-0 flex w-17 shrink-0 flex-col items-center justify-between py-1 z-50 shadow-md"
     >
       {/* Top: logo + theme switch */}
       <div className="flex flex-col items-center gap-4">
-        <div className="flex flex-col items-center gap-1 bg-[var(--color-bg-card)] dark:bg-[var(--color-bg-sidebar)] rounded-full p-1">
+        <div className="flex flex-col items-center gap-1 bg-bg-card rounded-full p-1 shadow-md">
           <button
             type="button"
             onClick={() => isDark && toggleTheme()}
             aria-label="Light mode"
             aria-pressed={!isDark}
-            className={`${baseBtn} h-8 w-8 ${!isDark ? "text-[var(--color-primary)]" : idleBtn}`}
+            className={`${baseBtn} h-8 w-8 ${!isDark ? "text-primary" : idleBtn}`}
           >
             <Sun size={16} />
             <Tip>Light mode</Tip>
@@ -89,7 +87,7 @@ export default function Sidebar({
             onClick={() => !isDark && toggleTheme()}
             aria-label="Dark mode"
             aria-pressed={isDark}
-            className={`${baseBtn} h-8 w-8 ${isDark ? "text-[var(--color-primary)]" : idleBtn}`}
+            className={`${baseBtn} h-8 w-8 ${isDark ? "text-primary" : idleBtn}`}
           >
             <Moon size={16} />
             <Tip>Dark mode</Tip>
@@ -98,7 +96,7 @@ export default function Sidebar({
       </div>
 
       {/* Middle: navigation */}
-      <nav className="flex flex-col items-center gap-2 py-2 bg-[var(--color-bg-card)] dark:bg-[var(--color-bg-sidebar)] rounded-full p-1">
+      <nav className="flex flex-col items-center gap-2 py-2 bg-bg-card rounded-full p-1 shadow-md">
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
@@ -117,14 +115,14 @@ export default function Sidebar({
 
       {/* Bottom: user + sign out */}
       {admin && (
-        <div className="flex flex-col items-center gap-2 bg-bg-sidebar rounded-full p-1">
+        <div className="flex flex-col items-center gap-2 bg-bg-card rounded-full p-1 shadow-md">
           <div
-            className="group relative flex h-9 w-9 items-center justify-center rounded-full bg-[var(--color-bg-muted)] text-sm font-semibold uppercase text-[var(--color-text-main)] dark:bg-[var(--color-bg-muted)] dark:text-[var(--color-text-muted)]"
+            className="group relative flex h-9 w-9 items-center justify-center rounded-full bg-bg-muted text-sm font-semibold uppercase"
             aria-label={`${admin.username}, Administrator`}
           >
             {admin.username.charAt(0)}
             <Tip>
-              {admin.username} Â· Administrator
+              {admin.username} | Admin
             </Tip>
           </div>
           <button

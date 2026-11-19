@@ -21,6 +21,8 @@ import {
 } from "recharts";
 import { ExecutiveOverview } from "../types";
 import { api } from "../api/client";
+import { useDashboardFilters } from "../context/DashboardFilterContext";
+import { Filter } from "../components/Filters";
 
 const COLORS = [
   "var(--chart-primary)",
@@ -92,15 +94,16 @@ export const OverviewPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<ExecutiveOverview | null>(null);
+  const { filters } = useDashboardFilters();
 
   useEffect(() => {
-    loadOverview();
-  }, []);
+    loadOverview(filters);
+  }, [filters]);
 
-  const loadOverview = async () => {
+  const loadOverview = async (activeFilters = filters) => {
     try {
       setLoading(true);
-      const res = await api.getOverview();
+      const res = await api.getOverview(activeFilters);
       setData(res);
     } catch (err: any) {
       setError(err.message);
@@ -169,11 +172,17 @@ export const OverviewPage: React.FC = () => {
 
   return (
     <>
-      <h1 className="text-2xl font-bold">Welcome to the Admin Dashboard</h1>
+      <div className="flex flex-wrap justify-between items-center gap-4 mb-4">
+        <h1 className="text-2xl font-bold">Welcome to the Admin Dashboard</h1>
+          <div className="flex gap-2">
+            <Filter filterKey="date_from" />
+            <Filter filterKey="date_to" />
+          </div>
+      </div>
       <div className="grid grid-cols-3 gap-6">
 
         {/* Student Status Distribution */}
-        <div className="bg-bg-card rounded-lg p-4">
+        <div className="bg-bg-card rounded-lg p-4 shadow-md">
           <h3 className="font-bold mb-4">Student Status Distribution</h3>
           <div className="flex justify-between items-center text-xs mb-2">
             <div className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-primary"></span><span>Active</span></div>
@@ -218,7 +227,7 @@ export const OverviewPage: React.FC = () => {
         </div>
 
         {/* KPI Cards Grid */}
-        <div className="bg-bg-card rounded-lg p-4 grid grid-cols-2 gap-4">
+        <div className="bg-bg-card rounded-lg p-4 shadow-md grid grid-cols-2 gap-4">
           {/* 1. Student Population */}
           <div className="bg-linear-to-br from-primary/80 to-primary rounded-md p-4 flex flex-col items-start justify-between shadow-sm">
             <div className="flex justify-between w-full">
@@ -242,11 +251,11 @@ export const OverviewPage: React.FC = () => {
                 <CalendarCheck size={24} />
               </div>
             </div>
-            <span className={`text-2xl font-bold ${Number(data.attendance.overall_attendance_rate) >= 75 ? "text-success" : "text-danger"}`}>
+            <span className={`text-2xl font-bold ${Number(data.attendance.overall_attendance_rate) >= 75 ? "text-(--chart-teal)" : "text-primary"}`}>
               {data.attendance.overall_attendance_rate}%
             </span>
             <span className="text-xs text-text-muted">
-              Scheduled Sessions: {data.attendance.scheduled}
+              Total Sessions: {data.attendance.scheduled}
             </span>
           </div>
 
@@ -255,7 +264,7 @@ export const OverviewPage: React.FC = () => {
             <div className="flex justify-between w-full">
               <span className="text-nowrap text-xs">Exam Pass Rate</span>
 
-              <div className="w-4 h-4-600 dark:bg-purple-900/30 dark:text-purple-400">
+              <div className="w-4 h-4">
                 <GraduationCap size={24} />
               </div>
             </div>
@@ -281,9 +290,7 @@ export const OverviewPage: React.FC = () => {
           </div>
         </div>
 
-
-        {/* Monthly Fee Collections */}
-        <div className="bg-bg-card rounded-lg p-4">
+        <div className="bg-bg-card rounded-lg p-4 shadow-md">
           <h3 className="font-bold mb-4">Total Fee Collections</h3>
           <div className="w-full h-65 bg-primary-light rounded-md p-2">
             <ResponsiveContainer width="100%" height="100%">
@@ -345,9 +352,7 @@ export const OverviewPage: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-3 gap-4 mt-6">
-
-        {/* Data Quality Health Alert Card */}
-        <div className="flex flex-col justify-between gap-4 bg-bg-card rounded-lg p-4">
+        <div className="flex flex-col justify-between gap-4 bg-bg-card rounded-lg p-4 shadow-md">
           <div className="flex flex-col gap-4">
             <div className="flex justify-start items-center gap-4">
               <div className="w-10.5 h-10.5 rounded-full bg-primary-light text-primary flex items-center justify-center dark:bg-primary-muted/30">
@@ -409,7 +414,7 @@ export const OverviewPage: React.FC = () => {
             </div>
           </div>
           {/* Quality Indicators */}
-          <div className="grid grid-cols-3 gap-3 p-2 bg-primary rounded-md text-text-inverse text-xs">
+          <div className="grid grid-cols-3 gap-3 p-2 bg-bg-muted rounded-md text-text-main text-xs">
             <div>
               <div className="text-xs">Unresolved Errors</div>
               <div className="font-bold text-lg">{data.data_quality.unresolved_errors}</div>
@@ -430,9 +435,7 @@ export const OverviewPage: React.FC = () => {
           </div>
         </div>
 
-
-        {/* Monthly Fee Collections */}
-        <div className="bg-bg-card rounded-lg p-4 col-span-2">
+        <div className="bg-bg-card rounded-lg p-4 shadow-md col-span-2">
           <h3 className="font-bold mb-4">Monthly Fee Collections</h3>
           <div className="w-full h-65 bg-primary-light rounded-md p-2">
             <ResponsiveContainer width="100%" height="100%">

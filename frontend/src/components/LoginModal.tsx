@@ -1,4 +1,4 @@
-﻿// components/LoginPage.tsx
+﻿
 import { useState, type FormEvent } from "react";
 import {
   School,
@@ -13,6 +13,7 @@ import {
   BarChart3,
   Sparkles,
   ShieldCheck,
+  ArrowRight,
 } from "lucide-react";
 import { api } from "../api/client";
 import { useTheme } from "../context/ThemeContext";
@@ -22,15 +23,25 @@ interface LoginPageProps {
 }
 
 const FEATURES = [
-  { icon: BarChart3, text: "Executive dashboards across attendance, exams and fees" },
-  { icon: Sparkles, text: "Ask the Data: questions in plain English, read-only SQL" },
-  { icon: ShieldCheck, text: "Audited ETL with data-quality checks" },
+  {
+    icon: BarChart3,
+    title: "Unified analytics",
+    description: "Attendance, examinations and financial performance.",
+  },
+  {
+    icon: Sparkles,
+    title: "Ask the Data",
+    description: "Explore school insights using natural language.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Reliable data",
+    description: "Audited ETL pipelines and data-quality checks.",
+  },
 ];
 
-const inputWrap =
-  "flex items-center gap-2.5 rounded-xl border border-[var(--color-border-input)] bg-[var(--color-bg-card)] px-3.5 transition-colors focus-within:border-[var(--color-border-focus)] focus-within:ring-2 focus-within:ring-[var(--color-border-focus)]/20 dark:border-[var(--color-border-input)] dark:bg-[var(--color-bg-card)]/60";
-const inputBase =
-  "h-11 w-full bg-transparent text-sm text-[var(--color-text-main)] placeholder:text-[var(--color-text-muted)] focus:outline-none dark:text-[var(--color-text-main)] dark:placeholder:text-[var(--color-text-muted)]";
+const inputClass =
+  "h-12 w-full rounded-lg border border-border-input bg-bg-inset pl-11 pr-4 text-sm text-text-main placeholder:text-text-muted outline-none transition-all duration-200 focus:border-border-focus focus:bg-bg-card focus:ring-4 focus:ring-border-focus/10";
 
 export function LoginPage({ onLoginSuccess }: LoginPageProps) {
   const { resolvedTheme, toggleTheme } = useTheme();
@@ -42,11 +53,14 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
     if (loading) return;
+
     setError(null);
     setLoading(true);
+
     try {
       await api.login(username.trim(), password);
       await onLoginSuccess();
@@ -56,184 +70,304 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
           ? err.message
           : "Invalid username or password."
       );
+    } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="grid min-h-screen bg-bg-main lg:grid-cols-[1.1fr_1fr]">
-      {/* Brand panel (large screens) */}
-      <section className="relative hidden overflow-hidden bg-gradient-to-br from-[var(--color-primary)] via-[var(--color-primary)] to-[var(--color-primary-hover)] p-12 text-[var(--color-text-inverse)] lg:flex lg:flex-col lg:justify-between">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-white/10 blur-2xl"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-black/5 blur-3xl"
-        />
+    <main className="relative min-h-screen overflow-hidden bg-bg-main">
+      {/* Theme toggle */}
+      <button
+        type="button"
+        onClick={toggleTheme}
+        aria-label={`Switch to ${isDark ? "light" : "dark"} mode`}
+        title={`Switch to ${isDark ? "light" : "dark"} mode`}
+        className="absolute right-5 top-5 z-20 flex h-10 w-10 items-center justify-center rounded-lg border border-border-color bg-bg-card text-text-muted shadow-sm transition-colors hover:bg-bg-muted hover:text-text-main"
+      >
+        {isDark ? <Sun size={18} /> : <Moon size={18} />}
+      </button>
 
-        <div className="relative flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/20 backdrop-blur">
-            <School size={22} />
-          </div>
-          <div>
-            <div className="text-lg font-semibold leading-tight">School DWBI</div>
-            <div className="text-xs text-white/80">Data Warehouse & Analytics</div>
-          </div>
-        </div>
+      <div className="grid min-h-screen lg:grid-cols-2">
 
-        <div className="relative max-w-md">
-          <h1 className="text-4xl font-semibold leading-tight">
-            One view of your whole school.
-          </h1>
-          <p className="mt-3 text-white/85">
-            Import, clean and analyse school data in a single desktop workspace.
-          </p>
-          <ul className="mt-8 space-y-4">
-            {FEATURES.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-start gap-3 text-sm text-white/90">
-                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15">
-                  <Icon size={16} />
-                </span>
-                <span className="pt-1">{text}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+        {/* =========================================
+            LEFT BRAND PANEL
+        ========================================= */}
+        <section className="relative hidden overflow-hidden bg-[#171916] px-12 py-12 text-white lg:flex lg:flex-col lg:justify-between xl:px-20 xl:py-14">
 
-        <p className="relative text-xs text-white/70">
-          Â© {new Date().getFullYear()} School DWBI
-        </p>
-      </section>
+          {/* Subtle decorative background */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-[0.08]"
+            style={{
+              backgroundImage:
+                "linear-gradient(rgba(255,255,255,.2) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.2) 1px, transparent 1px)",
+              backgroundSize: "48px 48px",
+              maskImage:
+                "linear-gradient(to bottom right, black, transparent 85%)",
+            }}
+          />
 
-      {/* Form panel */}
-      <section className="relative flex items-center justify-center px-6 py-12">
-        <button
-          type="button"
-          onClick={toggleTheme}
-          aria-label={`Switch to ${isDark ? "light" : "dark"} mode`}
-          title={`Switch to ${isDark ? "light" : "dark"} mode`}
-          className="absolute right-5 top-5 flex h-10 w-10 items-center justify-center rounded-xl text-[var(--color-text-muted)] transition-colors hover:bg-bg-main hover:text-[var(--color-text-main)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] dark:text-[var(--color-text-muted)] dark:hover:bg-bg-main dark:hover:text-white"
-        >
-          {isDark ? <Sun size={18} /> : <Moon size={18} />}
-        </button>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-40 top-1/4 h-[450px] w-[450px] rounded-full bg-primary/10 blur-[100px]"
+          />
 
-        <div className="w-full max-w-sm">
-          {/* Compact logo on small screens */}
-          <div className="mb-8 flex items-center gap-3 lg:hidden">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--color-primary)] shadow-sm">
-              <School size={22} color="#fff" />
+          {/* Brand */}
+          <div className="relative flex items-center gap-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-white shadow-lg shadow-black/20">
+              <School size={25} strokeWidth={1.8} />
             </div>
+
             <div>
-              <div className="font-semibold leading-tight text-[var(--color-text-main)] dark:text-white">
+              <h2 className="mb-0 text-lg font-bold tracking-tight text-white">
                 School DWBI
-              </div>
-              <div className="text-xs text-[var(--color-text-muted)] dark:text-[var(--color-text-muted)]">
-                Data Warehouse & Analytics
-              </div>
+              </h2>
+              <p className="mb-0 text-xs tracking-wide text-white/50">
+                DATA WAREHOUSE & BUSINESS INTELLIGENCE
+              </p>
             </div>
           </div>
 
-          <div>
-            <h2 className="text-2xl font-semibold text-[var(--color-text-main)] dark:text-white">
-              Welcome back
-            </h2>
-            <p className="mt-1 text-sm text-[var(--color-text-muted)] dark:text-[var(--color-text-muted)]">
-              Sign in with the administrator account to continue.
+          {/* Main content */}
+          <div className="relative my-16 max-w-xl">
+
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5 text-xs font-medium text-white/75">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#a3e635]" />
+              Centralized School Intelligence
+            </div>
+
+            <h1 className="mb-5 text-4xl font-bold leading-[1.2] tracking-tight text-white xl:text-5xl">
+              Understand your school.
+              <span className="mt-1 block text-[#f07855]">
+                Make better decisions.
+              </span>
+            </h1>
+
+            <p className="mb-10 max-w-md text-sm leading-7 text-white/55">
+              Turn distributed school records into meaningful insights.
+              A unified workspace for better academic, financial and
+              administrative decisions.
             </p>
 
-            <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
+            {/* Features */}
+            <div className="space-y-5">
+              {FEATURES.map(({ icon: Icon, title, description }) => (
+                <div key={title} className="flex items-center gap-4">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-[#f07855]">
+                    <Icon size={19} strokeWidth={1.8} />
+                  </div>
+
+                  <div>
+                    <h3 className="mb-0 text-sm font-semibold text-white">
+                      {title}
+                    </h3>
+                    <p className="mb-0 mt-0.5 text-xs text-white/45">
+                      {description}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Bottom information */}
+          <div className="relative flex items-center justify-between border-t border-white/10 pt-6">
+            <div>
+              <p className="mb-0 text-xs text-white/40">
+                © {new Date().getFullYear()} School DWBI
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 text-xs text-white/40">
+              <ShieldCheck size={14} />
+              Secure administrative workspace
+            </div>
+          </div>
+        </section>
+
+        {/* =========================================
+            RIGHT LOGIN PANEL
+        ========================================= */}
+        <section className="relative flex min-h-screen items-center justify-center px-6 py-20 sm:px-10">
+
+          <div className="w-full max-w-[420px]">
+
+            {/* Mobile branding */}
+            <div className="mb-12 flex items-center gap-3 lg:hidden">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-white">
+                <School size={23} />
+              </div>
+              <div>
+                <h2 className="mb-0 text-base font-bold text-text-main">
+                  School DWBI
+                </h2>
+                <p className="mb-0 text-xs text-text-muted">
+                  Data Warehouse & Analytics
+                </p>
+              </div>
+            </div>
+
+            {/* Form heading */}
+            <div className="mb-9">
+              <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl border border-border-color bg-bg-card text-primary shadow-sm">
+                <Lock size={21} />
+              </div>
+
+              <h2 className="mb-2 text-3xl font-bold tracking-tight text-text-main">
+                Welcome back
+              </h2>
+
+              <p className="mb-0 text-sm leading-6 text-text-muted">
+                Sign in to access your school's analytics and
+                administrative workspace.
+              </p>
+            </div>
+
+            {/* Login form */}
+            <form onSubmit={handleSubmit} noValidate className="space-y-5">
+
+              {/* Error message */}
               {error && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2 rounded-xl border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-3.5 py-3 text-sm text-[var(--color-danger)] dark:border-[var(--color-danger-border)] dark:bg-[var(--color-danger-bg)]/10 dark:text-[var(--color-danger)]"
+                  aria-live="polite"
+                  className="flex items-start gap-3 rounded-lg border border-danger-border bg-danger-bg px-4 py-3 text-sm text-danger"
                 >
-                  <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                  <AlertCircle size={18} className="mt-0.5 shrink-0" />
                   <span>{error}</span>
                 </div>
               )}
 
+              {/* Username */}
               <div>
                 <label
                   htmlFor="username"
-                  className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)] text-[var(--color-text-secondary)]"
+                  className="mb-2 block text-sm font-semibold text-text-main"
                 >
                   Username
                 </label>
-                <div className={inputWrap}>
-                  <User size={16} className="shrink-0 text-[var(--color-text-muted)]" />
+
+                <div className="relative">
+                  <User
+                    size={17}
+                    className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-text-muted"
+                  />
+
                   <input
                     id="username"
+                    name="username"
                     type="text"
                     autoComplete="username"
                     autoFocus
                     required
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    placeholder="admin"
-                    className={inputBase}
+                    placeholder="Enter your username"
+                    className={inputClass}
+                    disabled={loading}
                   />
                 </div>
               </div>
 
+              {/* Password */}
               <div>
-                <label
-                  htmlFor="password"
-                  className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)] text-[var(--color-text-secondary)]"
-                >
-                  Password
-                </label>
-                <div className={inputWrap}>
-                  <Lock size={16} className="shrink-0 text-[var(--color-text-muted)]" />
+                <div className="mb-2 flex items-center justify-between">
+                  <label
+                    htmlFor="password"
+                    className="mb-0 text-sm font-semibold text-text-main"
+                  >
+                    Password
+                  </label>
+                </div>
+
+                <div className="relative">
+                  <Lock
+                    size={17}
+                    className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-text-muted"
+                  />
+
                   <input
                     id="password"
+                    name="password"
                     type={showPassword ? "text" : "password"}
                     autoComplete="current-password"
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
-                    className={inputBase}
+                    placeholder="Enter your password"
+                    className={`${inputClass} pr-12`}
+                    disabled={loading}
                   />
+
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="shrink-0 rounded-md p-1 text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text-main)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] dark:hover:text-[var(--color-text-main)]"
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
+                    aria-pressed={showPassword}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-text-muted transition-colors hover:bg-bg-muted hover:text-text-main focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
                   >
-                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    {showPassword ? (
+                      <EyeOff size={17} />
+                    ) : (
+                      <Eye size={17} />
+                    )}
                   </button>
                 </div>
               </div>
 
+              {/* Submit button */}
               <button
                 type="submit"
                 disabled={loading || !username.trim() || !password}
-                className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-bg-card text-sm font-medium text-white shadow-sm transition-colors hover:bg-bg-main focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-border-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[var(--color-bg-card)] dark:text-[var(--color-text-main)] dark:hover:bg-[var(--color-bg-muted)] dark:focus-visible:ring-offset-[var(--color-bg-main)]"
+                className="group mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-primary-hover hover:shadow-md focus:outline-none focus-visible:ring-4 focus-visible:ring-border-focus/20 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
               >
                 {loading ? (
                   <>
-                    <Loader2 size={16} className="animate-spin" />
+                    <Loader2 size={17} className="animate-spin" />
                     Signing in...
                   </>
                 ) : (
-                  "Sign in"
+                  <>
+                    Sign in to dashboard
+                    <ArrowRight
+                      size={17}
+                      className="transition-transform group-hover:translate-x-1"
+                    />
+                  </>
                 )}
               </button>
             </form>
-          </div>
 
-          <p className="mt-6 text-center text-xs text-[var(--color-text-muted)] dark:text-[var(--color-text-muted)]">
-            Single administrator access Â· All activity is audited
-          </p>
-        </div>
-      </section>
-    </div>
+            {/* Security information */}
+            <div className="mt-8 border-t border-border-color pt-6">
+              <div className="flex items-start gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-bg-muted text-success">
+                  <ShieldCheck size={18} />
+                </div>
+
+                <div>
+                  <p className="mb-0 text-xs font-semibold text-text-main">
+                    Protected administrator access
+                  </p>
+                  <p className="mb-0 mt-1 text-xs leading-5 text-text-muted">
+                    Your session is protected and administrative
+                    activity is recorded for auditing.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Footer */}
+            <p className="mb-0 mt-12 text-center text-xs text-text-muted">
+              School DWBI · {new Date().getFullYear()}
+            </p>
+
+          </div>
+        </section>
+      </div>
+    </main>
   );
 }
-
-
-
-
-

@@ -18,6 +18,7 @@ import { DataQualityPage } from "./pages/DataQualityPage";
 import { ReportsView } from "./components/views/ReportsView";
 import { AlertsView } from "./components/views/AlertsView";
 import { AskTheDataView } from "./components/views/AskTheDataView";
+import { DashboardFilterProvider } from "./context/DashboardFilterContext";
 
 interface Admin {
   username: string;
@@ -100,21 +101,23 @@ function Layout() {
 
 function App() {
   return (
-    <Routes>
-      <Route element={<Layout />}>
-        <Route index element={<OverviewPage />} />
-        <Route path="etl" element={<ETLPage />} />
-        <Route path="students" element={<StudentsPage />} />
-        <Route path="attendance" element={<AttendancePage />} />
-        <Route path="academics" element={<AcademicsPage />} />
-        <Route path="finance" element={<FinancePage />} />
-        <Route path="data-quality" element={<DataQualityPage />} />
-        <Route path="reports" element={<ReportsView />} />
-        <Route path="ask-data" element={<AskTheDataView />} />
-        <Route path="alerts" element={<AlertsView />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Route>
-    </Routes>
+    <DashboardFilterProvider>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<OverviewPage />} />
+          <Route path="etl" element={<ETLPage />} />
+          <Route path="students" element={<StudentsPage />} />
+          <Route path="attendance" element={<AttendancePage />} />
+          <Route path="academics" element={<AcademicsPage />} />
+          <Route path="finance" element={<FinancePage />} />
+          <Route path="data-quality" element={<DataQualityPage />} />
+          <Route path="reports" element={<ReportsView />} />
+          <Route path="ask-data" element={<AskTheDataView />} />
+          <Route path="alerts" element={<AlertsView />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </DashboardFilterProvider>
   );
 }
 

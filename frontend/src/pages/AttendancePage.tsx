@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { ShieldAlert } from "lucide-react";
 import { api } from "../api/client";
+import { useDashboardFilters } from "../context/DashboardFilterContext";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 export const AttendancePage: React.FC = () => {
@@ -9,12 +10,14 @@ export const AttendancePage: React.FC = () => {
     at_risk_students: [],
   });
   const [loading, setLoading] = useState(true);
+  const { filters } = useDashboardFilters();
 
   useEffect(() => {
-    api.getAttendanceAnalytics()
+    setLoading(true);
+    api.getAttendanceAnalytics(filters)
       .then(setAttendance)
       .finally(() => setLoading(false));
-  }, []);
+  }, [filters]);
 
   const chartData = attendance.monthly_trends.reduce<Record<string, { month: string; attended: number; scheduled: number }>>((result, row) => {
     const month = `${row.month_name} ${row.calendar_year}`;
