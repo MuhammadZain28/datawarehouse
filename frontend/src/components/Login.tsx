@@ -41,7 +41,7 @@ const FEATURES = [
 ];
 
 const inputClass =
-  "h-12 w-full rounded-lg border border-border-input bg-bg-inset pl-11 pr-4 text-sm text-text-main placeholder:text-text-muted outline-none transition-all duration-200 focus:border-border-focus focus:bg-bg-card focus:ring-4 focus:ring-border-focus/10";
+  "h-12 w-full rounded-md border border-border-input bg-bg-inset pl-11 pr-4 text-sm text-text-main placeholder:text-text-muted outline-none transition-all duration-200 focus:border-border-focus focus:bg-bg-card focus:ring-4 focus:ring-border-focus/10";
 
 export function LoginPage({ onLoginSuccess }: LoginPageProps) {
   const { resolvedTheme, toggleTheme } = useTheme();
@@ -93,7 +93,7 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
         {/* =========================================
             LEFT BRAND PANEL
         ========================================= */}
-        <section className="relative hidden overflow-hidden bg-[#171916] px-12 py-12 text-white lg:flex lg:flex-col lg:justify-between xl:px-20 xl:py-14">
+        <section className="relative hidden overflow-hidden bg-linear-to-br from-primary-hover to-primary px-12 py-12 text-white lg:flex lg:flex-col lg:justify-between xl:px-20 xl:py-14">
 
           {/* Subtle decorative background */}
           <div
@@ -110,7 +110,7 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
 
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -right-40 top-1/4 h-[450px] w-[450px] rounded-full bg-primary/10 blur-[100px]"
+            className="pointer-events-none absolute -right-40 top-1/4 h-112.5 w-112.5 rounded-full bg-primary/10 blur-[100px]"
           />
 
           {/* Brand */}
@@ -132,14 +132,14 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
           {/* Main content */}
           <div className="relative my-16 max-w-xl">
 
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5 text-xs font-medium text-white/75">
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/6 px-3 py-1.5 text-xs font-medium text-white/75">
               <span className="h-1.5 w-1.5 rounded-full bg-[#a3e635]" />
               Centralized School Intelligence
             </div>
 
             <h1 className="mb-5 text-4xl font-bold leading-[1.2] tracking-tight text-white xl:text-5xl">
               Understand your school.
-              <span className="mt-1 block text-[#f07855]">
+              <span className="mt-1 block">
                 Make better decisions.
               </span>
             </h1>
@@ -154,7 +154,7 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
             <div className="space-y-5">
               {FEATURES.map(({ icon: Icon, title, description }) => (
                 <div key={title} className="flex items-center gap-4">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-[#f07855]">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/6">
                     <Icon size={19} strokeWidth={1.8} />
                   </div>
 
@@ -322,7 +322,7 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
               <button
                 type="submit"
                 disabled={loading || !username.trim() || !password}
-                className="group mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-primary-hover hover:shadow-md focus:outline-none focus-visible:ring-4 focus-visible:ring-border-focus/20 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
+                className="group mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-primary-hover hover:shadow-md focus:outline-none focus-visible:ring-4 focus-visible:ring-border-focus/20 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
               >
                 {loading ? (
                   <>

@@ -433,7 +433,7 @@ Attended sessions divided by scheduled sessions. In the current schema, **late c
 
 Passed, non-absent examination results divided by non-absent examination results (`vw_exam_performance_summary.pass_rate`).
 
-**Outstanding balance**
+**Overdue balance**
 
 Invoiced amount minus collected amount (`fee_invoice_facts.outstanding_balance`).
 
@@ -498,7 +498,7 @@ Include:
 - Academic performance and pass rate.
 - Total invoiced fees.
 - Total collected fees.
-- Outstanding fee balance.
+- Overdue fee balance.
 - Recent ETL status.
 - Unresolved data-quality issues.
 - Open alerts.
@@ -549,7 +549,7 @@ Include:
 
 - Amount invoiced.
 - Amount collected.
-- Outstanding balance.
+- Overdue balance.
 - Monthly collection trends.
 - Collection by academic year.
 - Collection by department and class.
@@ -668,7 +668,7 @@ Build practical reports for:
 6. Academic performance summaries.
 7. Fee invoices.
 8. Fee collections.
-9. Outstanding fee balances.
+9. Overdue fee balances.
 10. ETL run summaries.
 11. Data-quality summaries.
 

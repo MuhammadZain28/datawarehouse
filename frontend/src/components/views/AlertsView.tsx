@@ -1,6 +1,8 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { Bell, RefreshCw, Check, CheckCheck, Sliders } from "lucide-react";
 import { api } from "../../api/client";
+import { SectionFilterBar, InlineSelect, InlineSearch } from "../Filters";
+import { Pagination } from "../common/Pagination";
 
 export const AlertsView: React.FC = () => {
   const [alerts, setAlerts] = useState<any[]>([]);
@@ -10,6 +12,18 @@ export const AlertsView: React.FC = () => {
   const [evaluating, setEvaluating] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
+  // Alerts Table Filters & Pagination
+  const [alertSeverityFilter, setAlertSeverityFilter] = useState<string>("");
+  const [alertRuleFilter, setAlertRuleFilter] = useState<string>("");
+  const [alertSearch, setAlertSearch] = useState<string>("");
+  const [alertPage, setAlertPage] = useState<number>(1);
+
+  // Rules Table Filters & Pagination
+  const [ruleCategoryFilter, setRuleCategoryFilter] = useState<string>("");
+  const [rulePage, setRulePage] = useState<number>(1);
+
+  const PAGE_SIZE = 20;
+
   // Threshold editing
   const [editingRuleId, setEditingRuleId] = useState<number | null>(null);
   const [newThreshold, setNewThreshold] = useState<number>(0);
@@ -17,6 +31,14 @@ export const AlertsView: React.FC = () => {
   useEffect(() => {
     loadData();
   }, [statusFilter]);
+
+  useEffect(() => {
+    setAlertPage(1);
+  }, [statusFilter, alertSeverityFilter, alertRuleFilter, alertSearch]);
+
+  useEffect(() => {
+    setRulePage(1);
+  }, [ruleCategoryFilter]);
 
   const loadData = async () => {
     setLoading(true);
@@ -76,11 +98,55 @@ export const AlertsView: React.FC = () => {
     }
   };
 
+  const availableAlertRules = useMemo(() => {
+    const codes = Array.from(new Set(alerts.map((a) => a.rule_code).filter(Boolean)));
+    return codes.sort();
+  }, [alerts]);
+
+  const availableRuleCategories = useMemo(() => {
+    const cats = Array.from(new Set(rules.map((r) => r.category).filter(Boolean)));
+    return cats.sort();
+  }, [rules]);
+
+  // Filtered & Paginated Alerts
+  const filteredAlerts = useMemo(() => {
+    return alerts.filter((al) => {
+      if (alertSeverityFilter && al.severity?.toLowerCase() !== alertSeverityFilter.toLowerCase()) return false;
+      if (alertRuleFilter && al.rule_code !== alertRuleFilter) return false;
+      if (alertSearch.trim()) {
+        const query = alertSearch.toLowerCase().trim();
+        const matchMsg = al.message?.toLowerCase().includes(query);
+        const matchEntity = `${al.entity_type} ${al.entity_key}`.toLowerCase().includes(query);
+        const matchRule = al.rule_code?.toLowerCase().includes(query);
+        if (!matchMsg && !matchEntity && !matchRule) return false;
+      }
+      return true;
+    });
+  }, [alerts, alertSeverityFilter, alertRuleFilter, alertSearch]);
+
+  const paginatedAlerts = useMemo(() => {
+    const start = (alertPage - 1) * PAGE_SIZE;
+    return filteredAlerts.slice(start, start + PAGE_SIZE);
+  }, [filteredAlerts, alertPage]);
+
+  // Filtered & Paginated Rules
+  const filteredRules = useMemo(() => {
+    return rules.filter((r) => {
+      if (ruleCategoryFilter && r.category !== ruleCategoryFilter) return false;
+      return true;
+    });
+  }, [rules, ruleCategoryFilter]);
+
+  const paginatedRules = useMemo(() => {
+    const start = (rulePage - 1) * PAGE_SIZE;
+    return filteredRules.slice(start, start + PAGE_SIZE);
+  }, [filteredRules, rulePage]);
+
   return (
     <div className="flex flex-col gap-6">
       {/* Action Bar */}
-      <div className="flex justify-between items-center">
-        <div className="flex gap-2.5">
+      <div className="flex flex-wrap justify-between items-center gap-3">
+        <div className="flex flex-wrap gap-2">
           <button
             className={`btn ${statusFilter === "open" ? "btn-primary" : "btn-secondary"}`}
             onClick={() => setStatusFilter("open")}
@@ -114,92 +180,155 @@ export const AlertsView: React.FC = () => {
       </div>
 
       {feedback && (
-        <div className="px-4 py-3 bg-bg-muted rounded-sm border-l-4 border-primary mb-4">
+        <div className="px-4 py-3 bg-bg-muted rounded-lg border-l-4 border-primary text-sm font-medium">
           {feedback}
         </div>
       )}
 
       {/* Active Alerts Table */}
-      <div className="card">
-        <h3 className="font-bold mb-4">
+      <div className="card p-5">
+        <h3 className="font-bold mb-1">
           {statusFilter ? `${statusFilter.toUpperCase()} System Alerts` : "All System Alerts"}
         </h3>
+        <p className="text-text-muted text-xs mb-3">Audited threshold breaches, critical flags, and exception notifications.</p>
+
+        <SectionFilterBar
+          title="Filter System Alerts"
+          scopeLabel="TABLE FILTER"
+          onReset={() => {
+            setAlertSeverityFilter("");
+            setAlertRuleFilter("");
+            setAlertSearch("");
+          }}
+        >
+          <InlineSelect
+            label="Severity"
+            value={alertSeverityFilter}
+            options={[
+              { label: "Critical", value: "critical" },
+              { label: "Warning", value: "warning" },
+              { label: "Info", value: "info" },
+            ]}
+            onChange={setAlertSeverityFilter}
+            placeholder="All Severities"
+          />
+
+          {availableAlertRules.length > 0 && (
+            <InlineSelect
+              label="Rule Code"
+              value={alertRuleFilter}
+              options={availableAlertRules.map((c) => ({ label: c, value: c }))}
+              onChange={setAlertRuleFilter}
+              placeholder="All Rules"
+            />
+          )}
+
+          <InlineSearch
+            value={alertSearch}
+            onChange={setAlertSearch}
+            placeholder="Search alert message..."
+          />
+        </SectionFilterBar>
 
         {loading ? (
-          <div>Loading alerts...</div>
-        ) : alerts.length === 0 ? (
+          <div className="py-8 text-center text-text-muted">Loading alerts...</div>
+        ) : filteredAlerts.length === 0 ? (
           <div className="p-6 text-center text-text-muted">
-            No {statusFilter} alerts found. The warehouse data is within expected operating limits.
+            {alerts.length === 0
+              ? `No ${statusFilter || ""} alerts found. The warehouse data is within expected operating limits.`
+              : "No alerts match the selected filters."}
           </div>
         ) : (
-          <div className="table-container">
-            <table className="dwbi-table">
-              <thead>
-                <tr>
-                  <th>Severity</th>
-                  <th>Rule Code</th>
-                  <th>Target Entity</th>
-                  <th>Message</th>
-                  <th>Measured / Threshold</th>
-                  <th>Status</th>
-                  <th>Detected At</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {alerts.map((al) => (
-                  <tr key={al.alert_id}>
-                    <td>
-                      <span className={`badge ${al.severity === "critical" ? "badge-danger" : al.severity === "warning" ? "badge-warning" : "badge-info"}`}>
-                        {al.severity.toUpperCase()}
-                      </span>
-                    </td>
-                    <td><code>{al.rule_code}</code></td>
-                    <td><strong>{al.entity_type} ({al.entity_key})</strong></td>
-                    <td className="max-w-[320px]">{al.message}</td>
-                    <td><strong>{Number(al.measured_value).toFixed(1)}</strong> / {Number(al.threshold_value).toFixed(1)}</td>
-                    <td>
-                      <span className={`badge ${al.status === "open" ? "badge-danger" : al.status === "acknowledged" ? "badge-warning" : "badge-success"}`}>
-                        {al.status}
-                      </span>
-                    </td>
-                    <td>{new Date(al.detected_at).toLocaleString()}</td>
-                    <td>
-                      <div className="flex gap-1.5">
-                        {al.status === "open" && (
-                          <button
-                            className="btn btn-secondary px-2 py-1 text-xs"
-                            onClick={() => handleAcknowledge(al.alert_id)}
-                            title="Acknowledge alert"
-                          >
-                            <Check size={12} /> Ack
-                          </button>
-                        )}
-                        {al.status !== "resolved" && (
-                          <button
-                            className="btn btn-secondary px-2 py-1 text-xs"
-                            onClick={() => handleResolve(al.alert_id)}
-                            title="Mark as resolved"
-                          >
-                            <CheckCheck size={12} /> Resolve
-                          </button>
-                        )}
-                      </div>
-                    </td>
+          <div>
+            <div className="table-container">
+              <table className="dwbi-table">
+                <thead>
+                  <tr>
+                    <th>Severity</th>
+                    <th>Rule Code</th>
+                    <th>Target Entity</th>
+                    <th>Message</th>
+                    <th>Measured / Threshold</th>
+                    <th>Status</th>
+                    <th>Detected At</th>
+                    <th>Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {paginatedAlerts.map((al) => (
+                    <tr key={al.alert_id}>
+                      <td>
+                        <span className={`badge ${al.severity === "critical" ? "badge-danger" : al.severity === "warning" ? "badge-warning" : "badge-info"}`}>
+                          {al.severity.toUpperCase()}
+                        </span>
+                      </td>
+                      <td><code>{al.rule_code}</code></td>
+                      <td><strong>{al.entity_type} ({al.entity_key})</strong></td>
+                      <td className="max-w-[320px]">{al.message}</td>
+                      <td><strong>{Number(al.measured_value).toFixed(1)}</strong> / {Number(al.threshold_value).toFixed(1)}</td>
+                      <td><span className="badge badge-secondary">{al.status}</span></td>
+                      <td>{new Date(al.created_at).toLocaleString()}</td>
+                      <td>
+                        <div className="flex gap-1.5">
+                          {al.status === "open" && (
+                            <button
+                              className="btn btn-secondary px-2 py-1 text-xs"
+                              title="Acknowledge alert"
+                              onClick={() => handleAcknowledge(al.alert_id)}
+                            >
+                              <Check size={13} /> Ack
+                            </button>
+                          )}
+                          {al.status !== "resolved" && (
+                            <button
+                              className="btn btn-primary px-2 py-1 text-xs"
+                              title="Resolve alert"
+                              onClick={() => handleResolve(al.alert_id)}
+                            >
+                              <CheckCheck size={13} /> Resolve
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <Pagination
+              currentPage={alertPage}
+              totalItems={filteredAlerts.length}
+              pageSize={PAGE_SIZE}
+              onPageChange={setAlertPage}
+            />
           </div>
         )}
       </div>
 
-      {/* Configured Alert Rules */}
-      <div className="card">
-        <div className="flex items-center gap-2.5 mb-4">
-          <Sliders size={20} className="text-primary" />
-          <h3 className="font-bold">Analytical Alert Rules & Thresholds</h3>
+      {/* Alert Rules & Thresholds Config Table */}
+      <div className="card p-5">
+        <div className="flex items-center gap-2 mb-1">
+          <Sliders size={18} className="text-primary" />
+          <h3 className="font-bold">Analytical Alert Rules & Sensitivity Thresholds</h3>
         </div>
+        <p className="text-text-muted text-xs mb-3">Adjust rule criteria and evaluation thresholds for the automated exception detector.</p>
+
+        <SectionFilterBar
+          title="Filter Alert Rules"
+          scopeLabel="TABLE FILTER"
+          onReset={() => setRuleCategoryFilter("")}
+        >
+          {availableRuleCategories.length > 0 && (
+            <InlineSelect
+              label="Category"
+              value={ruleCategoryFilter}
+              options={availableRuleCategories.map((c) => ({ label: c.toUpperCase(), value: c }))}
+              onChange={setRuleCategoryFilter}
+              placeholder="All Categories"
+            />
+          )}
+        </SectionFilterBar>
 
         <div className="table-container">
           <table className="dwbi-table">
@@ -215,7 +344,7 @@ export const AlertsView: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {rules.map((r) => (
+              {paginatedRules.map((r) => (
                 <tr key={r.rule_id}>
                   <td><code>{r.code}</code></td>
                   <td><strong>{r.name}</strong></td>
@@ -265,8 +394,14 @@ export const AlertsView: React.FC = () => {
             </tbody>
           </table>
         </div>
+
+        <Pagination
+          currentPage={rulePage}
+          totalItems={filteredRules.length}
+          pageSize={PAGE_SIZE}
+          onPageChange={setRulePage}
+        />
       </div>
     </div>
   );
 };
-

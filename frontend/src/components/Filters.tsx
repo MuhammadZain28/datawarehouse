@@ -1,211 +1,179 @@
 import React from "react";
+import { Filter as FilterIcon, X, SlidersHorizontal } from "lucide-react";
 import { DashboardFilterField, DashboardFilters } from "../types";
 import { useDashboardFilters } from "../context/DashboardFilterContext";
 
 const FILTER_FIELDS: Record<keyof DashboardFilters, DashboardFilterField> = {
-  academic_year: { label: "Academic year", placeholder: "e.g. 2025-2026" },
-  department: { label: "Department", placeholder: "All departments" },
-  class_name: { label: "Class", placeholder: "e.g. Grade 5-A" },
+  academic_year: { label: "Academic Year", placeholder: "e.g. 2025-2026" },
+  department: { label: "Department", placeholder: "All Departments" },
+  class_name: { label: "Class", placeholder: "e.g. Grade 10 - A" },
   term: { label: "Term", placeholder: "e.g. Term 1" },
-  subject: { label: "Subject", placeholder: "All subjects" },
+  subject: { label: "Subject", placeholder: "All Subjects" },
   status: { label: "Status", placeholder: "e.g. active" },
-  payment_method: { label: "Payment method", placeholder: "e.g. cash" },
-  date_from: { label: "From date", type: "date" },
-  date_to: { label: "To date", type: "date" },
+  payment_method: { label: "Payment Method", placeholder: "e.g. cash" },
+  date_from: { label: "From Date", type: "date" },
+  date_to: { label: "To Date", type: "date" },
 };
 
-type FilterFieldProps = {
-  field: DashboardFilterField;
-  value: string;
-  onChange: (value: string) => void;
-  onApply: (value: string) => void;
-  onCancel: () => void;
-  compact?: boolean;
-};
-
-const FilterInput: React.FC<FilterFieldProps> = ({ field, value, onChange, onApply, onCancel, compact }) => {
-  const inputClass = `h-9 w-full rounded-md shadow-md bg-bg-card px-2 text-xs text-text-main focus:border-border-focus focus:outline-none ${compact ? "pr-8" : ""}`;
-
-  return (
-    <>
-      {!compact ? (
-        <label className="text-xs font-medium text-text-secondary">
-          {field.label}
-          <input
-            type={field.type || "text"}
-            value={value}
-            placeholder={field.placeholder}
-            onChange={(event) => onChange(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") onApply(value);
-              if (event.key === "Escape") onCancel();
-            }}
-            className={inputClass}
-          />
-        </label>
-      ) : (
-        <input
-          type={field.type || "text"}
-          value={value}
-          placeholder={field.placeholder}
-          onChange={(event) => onChange(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") onApply(value);
-            if (event.key === "Escape") onCancel();
-          }}
-          className={inputClass}
-        />
-      )}
-    </>
-  );
-};
-
-type FilterProps = {
-  filterKey: keyof DashboardFilters;
+type PageFilterBarProps = {
+  title?: string;
+  description?: string;
+  availableYears?: string[];
+  availableDepts?: string[];
+  showDateRange?: boolean;
   className?: string;
-  compact?: boolean;
 };
 
-export const Filter: React.FC<FilterProps> = ({ filterKey, className = "", compact = false }) => {
-  const {
-    draftFilters,
-    setDraftFilter,
-    setAppliedFilter,
-    appliedFilters,
-  } = useDashboardFilters();
-  const field = FILTER_FIELDS[filterKey];
+export const PageFilterBar: React.FC<PageFilterBarProps> = ({
+  title = "Page Filters",
+  description = "These filters update all charts, KPI metrics, and tables across this page.",
+  availableYears = [],
+  availableDepts = [],
+  showDateRange = false,
+  className = "",
+}) => {
+  const { filters, setDraftFilter, applyFilters, clearFilters } = useDashboardFilters();
 
-  if (!field) {
-    if (import.meta.env.DEV) {
-      console.warn(`Filters: no config found for key "${String(filterKey)}"`);
-    }
-    return null;
-  }
-
-  const value = draftFilters[filterKey] || "";
-
-  const handleApply = () => {
-    if (compact) return;
-    setDraftFilter(filterKey, value);
-    setAppliedFilter({ key: String(filterKey), label: field.label, value, clear: () => clearLocal() });
-  };
-
-  const clearLocal = () => {
-    setDraftFilter(filterKey, "");
-    setAppliedFilter(null);
-  };
-
-  const active = appliedFilters.some((f) => f.key === String(filterKey));
+  const hasActiveFilters = Object.values(filters).some((v) => Boolean(v));
 
   return (
-    <div className={`filter-field ${compact ? "flex flex-col gap-2" : ""} ${className ?? ""}`}>
-      {!compact && (
-        <label className="text-xs font-medium text-text-secondary">
-          {field.label}
-        </label>
-      )}
-      <FilterInput
-        field={field}
-        value={value}
-        onChange={(next) => setDraftFilter(filterKey, next)}
-        onApply={handleApply}
-        onCancel={clearLocal}
-        compact={compact}
-      />
-      {active && (
-        <button
-          type="button"
-          className="text-xs font-medium text-primary hover:underline"
-          onClick={clearLocal}
-        >
-          Clear
-        </button>
-      )}
+    <div className={`${className}`}>
+
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="flex items-center gap-1 text-xs font-semibold text-danger hover:underline cursor-pointer"
+          >
+            <X size={13} /> Reset Page Filters
+          </button>
+        )}
+
+      <div className="grid grid-cols-4 gap-3">
+        {/* Academic Year Filter */}
+        <div className="flex flex-col gap-1">
+          <label className="text-[11px] font-semibold text-text-muted">Academic Year</label>
+          {availableYears.length > 0 ? (
+            <select
+              value={filters.academic_year || ""}
+              onChange={(e) => {
+                setDraftFilter("academic_year", e.target.value);
+                // Apply immediately for page-level dropdown
+                setTimeout(() => applyFilters(), 0);
+              }}
+              className="h-9 w-full rounded-sm border shadow-md bg-bg-card px-2.5 text-xs text-text-main focus:border-border-focus focus:outline-none"
+            >
+              <option value="">All Academic Years</option>
+              {availableYears.map((yr) => (
+                <option key={yr} value={yr}>
+                  {yr}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              type="text"
+              value={filters.academic_year || ""}
+              placeholder="e.g. 2025-2026"
+              onChange={(e) => setDraftFilter("academic_year", e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && applyFilters()}
+              className="h-9 w-full rounded-sm shadow-md bg-bg-card px-2.5 text-xs text-text-main focus:border-border-focus focus:outline-none"
+            />
+          )}
+        </div>
+
+        {/* Department Filter */}
+        <div className="flex flex-col gap-1">
+          <label className="text-[11px] font-semibold text-text-muted">Department</label>
+          {availableDepts.length > 0 ? (
+            <select
+              value={filters.department || ""}
+              onChange={(e) => {
+                setDraftFilter("department", e.target.value);
+                setTimeout(() => applyFilters(), 0);
+              }}
+              className="h-9 w-full rounded-sm shadow-md bg-bg-card px-2.5 text-xs text-text-main focus:border-border-focus focus:outline-none"
+            >
+              <option value="">All Departments</option>
+              {availableDepts.map((d) => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              type="text"
+              value={filters.department || ""}
+              placeholder="All Departments"
+              onChange={(e) => setDraftFilter("department", e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && applyFilters()}
+              className="h-9 w-full rounded-sm shadow-md bg-bg-card px-2.5 text-xs text-text-main focus:border-border-focus focus:outline-none"
+            />
+          )}
+        </div>
+
+        {/* Date From & Date To */}
+        {showDateRange && (
+          <>
+            <div className="flex flex-col gap-1">
+              <label className="text-[11px] font-semibold text-text-muted">From Date</label>
+              <input
+                type="date"
+                value={filters.date_from || ""}
+                onChange={(e) => {
+                  setDraftFilter("date_from", e.target.value);
+                  setTimeout(() => applyFilters(), 0);
+                }}
+                className="h-9 w-full rounded-sm shadow-md bg-bg-card px-2.5 text-xs text-text-main focus:border-border-focus focus:outline-none"
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-[11px] font-semibold text-text-muted">To Date</label>
+              <input
+                type="date"
+                value={filters.date_to || ""}
+                onChange={(e) => {
+                  setDraftFilter("date_to", e.target.value);
+                  setTimeout(() => applyFilters(), 0);
+                }}
+                className="h-9 w-full rounded-sm shadow-md bg-bg-card px-2.5 text-xs text-text-main focus:border-border-focus focus:outline-none"
+              />
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 };
 
-type FilterBarProps = {
-  filters?: DashboardFilters;
-  onApply?: (filters: DashboardFilters) => void;
-  onClear?: () => void;
+export const SectionFilterBar: React.FC<{
+  title?: string;
+  scopeLabel?: "CHART FILTER" | "TABLE FILTER";
+  children: React.ReactNode;
+  onReset?: () => void;
   className?: string;
-  showClearAll?: boolean;
-};
-
-export const FilterBar: React.FC<FilterBarProps> = ({
-  onApply,
-  onClear,
-  className = "",
-  showClearAll = true,
-}) => {
-  const {
-    draftFilters,
-    setDraftFilter,
-    setAppliedFilter,
-    appliedFilters,
-    clearFilters,
-  } = useDashboardFilters();
-
-  const onKeydown = (event: React.KeyboardEvent) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      onApply?.({ ...draftFilters });
-    } else if (event.key === "Escape") {
-      clearFilters();
-      onClear?.();
-    }
-  };
-
+}> = ({ title = "Filters", scopeLabel = "TABLE FILTER", children, onReset, className = "" }) => {
   return (
-    <div className={`flex flex-wrap items-center gap-3 border border-border-color rounded-lg bg-bg-card p-3 ${className ?? ""}`}>
-      {Object.entries(FILTER_FIELDS).map(([key, field]) => {
-        const value = draftFilters[key as keyof DashboardFilters] || "";
-        const active = appliedFilters.some((f) => f.key === key);
-        return (
-          <div key={key} className="flex-1 min-w-[180px] flex flex-col gap-1">
-            <label className="text-xs font-medium text-text-secondary">{field.label}</label>
-            <input
-              type={field.type || "text"}
-              value={value}
-              placeholder={field.placeholder}
-              onChange={(event) => setDraftFilter(key as keyof DashboardFilters, event.target.value)}
-              onKeyDown={onKeydown}
-              className="h-9 w-full rounded-md shadow-md bg-bg-card px-2 text-xs text-text-main focus:border-border-focus focus:outline-none"
-            />
-            {active && (
-              <button
-                type="button"
-                className="text-xs font-medium text-primary hover:underline"
-                onClick={() => {
-                  setDraftFilter(key as keyof DashboardFilters, "");
-                  setAppliedFilter(null);
-                }}
-              >
-                Clear
-              </button>
-            )}
-          </div>
-        );
-      })}
-      <div className="flex gap-2 ml-auto">
-        <button
-          type="button"
-          className="h-9 rounded-md bg-primary px-4 text-xs font-semibold text-white hover:bg-primary/90"
-          onClick={() => onApply?.({ ...draftFilters })}
-        >
-          Apply
-        </button>
-        {showClearAll && (
+    <div className={`flex flex-wrap items-center justify-between gap-3 p-3 bg-bg-muted/50 rounded-lg border border-border-color/60 mb-4 ${className}`}>
+      <div className="flex items-center gap-2">
+        <FilterIcon size={14} className="text-primary" />
+        <span className="text-xs font-semibold text-text-main">{title}</span>
+        <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold ${
+          scopeLabel === "CHART FILTER" ? "bg-amber-500/10 text-amber-600 dark:text-amber-400" : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+        }`}>
+          {scopeLabel}
+        </span>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 ml-auto">
+        {children}
+        {onReset && (
           <button
             type="button"
-            className="h-9 rounded-md border border-border-color px-4 text-xs font-medium text-text-secondary hover:bg-bg-muted"
-            onClick={() => {
-              clearFilters();
-              onClear?.();
-            }}
+            onClick={onReset}
+            className="h-8 px-2.5 text-[11px] font-medium text-text-muted hover:text-text-main hover:bg-bg-card rounded border border-border-color transition-colors"
           >
-            Clear all
+            Reset
           </button>
         )}
       </div>
@@ -213,28 +181,81 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   );
 };
 
-export const SubjectFilter: React.FC<{
+export const InlineSelect: React.FC<{
+  label?: string;
   value: string;
-  onChange: (value: string) => void;
-  options?: string[];
+  options: { label: string; value: string }[];
+  onChange: (val: string) => void;
   placeholder?: string;
   className?: string;
-}> = ({ value, onChange, options = [], placeholder = "All subjects", className = "" }) => {
+}> = ({ label, value, options, onChange, placeholder = "All", className = "" }) => {
   return (
-    <div className={`flex flex-col gap-1 ${className ?? ""}`}>
-      <label className="text-xs font-medium text-text-secondary">Subject</label>
+    <div className={`flex items-center gap-1.5 text-xs ${className}`}>
+      {label && <span className="font-medium text-text-muted whitespace-nowrap">{label}:</span>}
       <select
         value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-9 w-full rounded-md shadow-md bg-bg-card px-2 text-xs text-text-main focus:border-border-focus focus:outline-none"
+        onChange={(e) => onChange(e.target.value)}
+        className="h-8 rounded-sm shadow-md bg-bg-card px-2 text-xs text-text-main focus:border-border-focus focus:outline-none font-medium"
       >
         <option value="">{placeholder}</option>
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {option}
+        {options.map((opt) => (
+          <option key={opt.value} value={opt.value}>
+            {opt.label}
           </option>
         ))}
       </select>
+    </div>
+  );
+};
+
+export const InlineSearch: React.FC<{
+  value: string;
+  onChange: (val: string) => void;
+  placeholder?: string;
+  className?: string;
+}> = ({ value, onChange, placeholder = "Search records...", className = "" }) => {
+  return (
+    <input
+      type="text"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      className={`h-8 w-44 sm:w-56 rounded-sm shadow-md bg-bg-card px-2.5 text-xs text-text-main focus:border-border-focus focus:outline-none ${className}`}
+    />
+  );
+};
+
+// Legacy filter component for backwards compatibility
+export const FilterBar: React.FC<{
+  filters?: Partial<DashboardFilters>;
+  onApply?: () => void;
+  onClear?: () => void;
+  className?: string;
+}> = () => <PageFilterBar />;
+
+export const Filter: React.FC<{ filterKey: keyof DashboardFilters; className?: string; compact?: boolean }> = ({
+  filterKey,
+  className = "",
+}) => {
+  const { draftFilters, setDraftFilter, applyFilters } = useDashboardFilters();
+  const field = FILTER_FIELDS[filterKey];
+
+  if (!field) return null;
+  const value = draftFilters[filterKey] || "";
+
+  return (
+    <div className={`flex flex-col gap-1 ${className}`}>
+      <label className="text-xs font-medium text-text-secondary">{field.label}</label>
+      <input
+        type={field.type || "text"}
+        value={value}
+        placeholder={field.placeholder}
+        onChange={(e) => {
+          setDraftFilter(filterKey, e.target.value);
+          setTimeout(() => applyFilters(), 0);
+        }}
+        className="h-9 rounded-sm shadow-md bg-bg-card px-2 text-xs text-text-main focus:border-border-focus focus:outline-none"
+      />
     </div>
   );
 };

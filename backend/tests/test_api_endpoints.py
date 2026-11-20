@@ -15,7 +15,7 @@ def test_auth_and_etl_workflow():
     # 1. Login with bootstrapped admin
     login_resp = client.post(
         "/api/v1/auth/login",
-        json={"username_or_email": "admin", "password": "Admin@Password123"}
+        json={"username_or_email": "admin", "password": "12345678"}
     )
     assert login_resp.status_code == 200
     data = login_resp.json()

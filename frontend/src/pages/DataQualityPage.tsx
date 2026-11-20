@@ -1,10 +1,12 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { Check, CheckCircle, Pencil, X } from "lucide-react";
 import { api } from "../api/client";
 import { Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { useDashboardFilters } from "../context/DashboardFilterContext";
+import { PageFilterBar, SectionFilterBar, InlineSelect, InlineSearch } from "../components/Filters";
+import { Pagination } from "../components/common/Pagination";
 
-const QUALITY_COLORS = ["var(--chart-teal)", "var(--color-primary)"];
+const QUALITY_COLORS = ["var(--chart-secondary)", "var(--color-primary)"];
 
 export const DataQualityPage: React.FC = () => {
   const [data, setData] = useState<{ rule_breakdown: any[]; unresolved_rejections: any[] }>({
@@ -19,6 +21,19 @@ export const DataQualityPage: React.FC = () => {
   const [repairLoading, setRepairLoading] = useState(false);
   const { filters } = useDashboardFilters();
 
+  // Rule Breakdown Table filter & pagination states
+  const [ruleStatusFilter, setRuleStatusFilter] = useState<string>("");
+  const [ruleSearch, setRuleSearch] = useState<string>("");
+  const [rulePage, setRulePage] = useState<number>(1);
+
+  // Unresolved Rejections Table filter & pagination states
+  const [rejectionEntity, setRejectionEntity] = useState<string>("");
+  const [rejectionRule, setRejectionRule] = useState<string>("");
+  const [rejectionSearch, setRejectionSearch] = useState<string>("");
+  const [rejectionPage, setRejectionPage] = useState<number>(1);
+
+  const PAGE_SIZE = 20;
+
   useEffect(() => {
     loadData();
   }, [filters]);
@@ -29,6 +44,28 @@ export const DataQualityPage: React.FC = () => {
       .then(setData)
       .finally(() => setLoading(false));
   };
+
+  // Reset pagination on filter changes
+  useEffect(() => {
+    setRulePage(1);
+  }, [ruleStatusFilter, ruleSearch]);
+
+  useEffect(() => {
+    setRejectionPage(1);
+  }, [rejectionEntity, rejectionRule, rejectionSearch]);
+
+  // Options for filters
+  const availableEntities = useMemo(() => {
+    const entities = Array.from(new Set(data.unresolved_rejections.map((r) => r.entity).filter(Boolean)));
+    return entities.sort();
+  }, [data.unresolved_rejections]);
+
+  const availableRules = useMemo(() => {
+    const fromBreakdown = data.rule_breakdown.map((r) => r.rule_code);
+    const fromRejections = data.unresolved_rejections.map((r) => r.rule_code);
+    const rules = Array.from(new Set([...fromBreakdown, ...fromRejections].filter(Boolean)));
+    return rules.sort();
+  }, [data]);
 
   const openRepair = (rejection: any) => {
     setRepairing(rejection);
@@ -70,7 +107,10 @@ export const DataQualityPage: React.FC = () => {
       setRepairLoading(false);
     }
   };
-  const qualityStatus = [
+
+  // 1. Chart: Quality Status Distribution
+  const qualityStatus = useMemo(() => {
+    return [
       {
         name: "Resolved",
         value: data.rule_breakdown.reduce((total, row) => total + Math.max(Number(row.count || 0) - Number(row.unresolved_count || 0), 0), 0),
@@ -81,112 +121,253 @@ export const DataQualityPage: React.FC = () => {
         value: data.rule_breakdown.reduce((total, row) => total + Number(row.unresolved_count || 0), 0),
         fill: QUALITY_COLORS[1]
       }
-  ].filter((item) => item.value > 0);
+    ].filter((item) => item.value > 0);
+  }, [data.rule_breakdown]);
+
+  // 2. Filtered & Paginated Rule Violations
+  const filteredRules = useMemo(() => {
+    return data.rule_breakdown.filter((r) => {
+      const unresolved = Number(r.unresolved_count || 0);
+      if (ruleStatusFilter === "pending" && unresolved === 0) return false;
+      if (ruleStatusFilter === "resolved" && unresolved > 0) return false;
+      if (ruleSearch.trim()) {
+        const query = ruleSearch.toLowerCase().trim();
+        if (!r.rule_code?.toLowerCase().includes(query)) return false;
+      }
+      return true;
+    });
+  }, [data.rule_breakdown, ruleStatusFilter, ruleSearch]);
+
+  const paginatedRules = useMemo(() => {
+    const start = (rulePage - 1) * PAGE_SIZE;
+    return filteredRules.slice(start, start + PAGE_SIZE);
+  }, [filteredRules, rulePage]);
+
+  // 3. Filtered & Paginated Unresolved Rejections
+  const filteredRejections = useMemo(() => {
+    return data.unresolved_rejections.filter((rej) => {
+      if (rejectionEntity && rej.entity !== rejectionEntity) return false;
+      if (rejectionRule && rej.rule_code !== rejectionRule) return false;
+      if (rejectionSearch.trim()) {
+        const query = rejectionSearch.toLowerCase().trim();
+        const matchRule = rej.rule_code?.toLowerCase().includes(query);
+        const matchReason = rej.reason?.toLowerCase().includes(query);
+        const matchPayload = JSON.stringify(rej.payload || "").toLowerCase().includes(query);
+        if (!matchRule && !matchReason && !matchPayload) return false;
+      }
+      return true;
+    });
+  }, [data.unresolved_rejections, rejectionEntity, rejectionRule, rejectionSearch]);
+
+  const paginatedRejections = useMemo(() => {
+    const start = (rejectionPage - 1) * PAGE_SIZE;
+    return filteredRejections.slice(start, start + PAGE_SIZE);
+  }, [filteredRejections, rejectionPage]);
 
   return (
-    <div className="grid grid-cols-3 gap-6">
-      {qualityStatus.length > 0 && (
-        <div className="card p-5">
-          <h3 className="font-bold mb-4">Quality Issues by Status</h3>
-          <div className="flex justify-between items-center text-xs mb-2">
-            <div className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-(--chart-teal)"></span><span>Resolved</span></div>
-            <div className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-primary"></span><span>Pending</span></div>
-          </div>
-          <div className="analytics-chart">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={qualityStatus}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={55}
-                  outerRadius={85}
-                  paddingAngle={4}
-                  cornerRadius={8}
-                  dataKey="value"
-                  stroke="none"
-                  label={true}
-                />
-                <Tooltip contentStyle={{ backgroundColor: "var(--chart-tooltip-bg)", border: "1px solid var(--chart-tooltip-border)", borderRadius: "10px", color: "var(--chart-tooltip-text)" }} />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      )}
-      {/* Rule Violations Frequency */}
-      <div className="card p-5 col-span-2">
-        <h3 className="font-bold mb-4">Data Quality Rule Violations Summary</h3>
-        {loading ? (
-          <div>Loading quality audit data...</div>
-        ) : (
-          <div className="table-container">
-            <table className="dwbi-table">
-              <thead>
-                <tr>
-                  <th>Rule Code</th>
-                  <th>Total Violations</th>
-                  <th>Unresolved Count</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.rule_breakdown.map((r, i) => (
-                  <tr key={i}>
-                    <td><code>{r.rule_code}</code></td>
-                    <td><strong>{r.count}</strong></td>
-                    <td>{r.unresolved_count}</td>
-                    <td>
-                      <span className={`badge ${r.unresolved_count === 0 ? "badge-success" : "badge-danger"}`}>
-                        {r.unresolved_count === 0 ? "Resolved" : "Pending Attention"}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+    <div className="flex flex-col gap-6">
+      {/* 1. Global Page-Level Filter Bar */}
+      <PageFilterBar
+        title="Data Quality & Integrity Filters"
+        description="Filter rejection audits and staging exception logs across the system by academic year and department."
+        showDateRange={true}
+      />
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Quality Issues by Status (Pie Chart) */}
+        {qualityStatus.length > 0 && (
+          <div className="card p-5">
+            <h3 className="font-bold mb-4">Quality Issues by Status</h3>
+            <div className="flex justify-between items-center text-xs mb-2">
+              <div className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-(--chart-secondary)"></span><span>Resolved</span></div>
+              <div className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-primary"></span><span>Pending</span></div>
+            </div>
+            <div className="analytics-chart">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={qualityStatus}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={55}
+                    outerRadius={85}
+                    paddingAngle={4}
+                    cornerRadius={8}
+                    dataKey="value"
+                    stroke="none"
+                    label={true}
+                  />
+                  <Tooltip contentStyle={{ backgroundColor: "var(--chart-tooltip-bg)", border: "1px solid var(--chart-tooltip-border)", borderRadius: "10px", color: "var(--chart-tooltip-text)" }} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
           </div>
         )}
+
+        {/* Rule Violations Frequency Table */}
+        <div className={`card p-5 ${qualityStatus.length > 0 ? "lg:col-span-2" : "col-span-3"}`}>
+          <h3 className="font-bold mb-1">Data Quality Rule Violations Summary</h3>
+          <p className="text-text-muted text-xs mb-3">Audited business rule violations across historical ETL batches.</p>
+
+          <SectionFilterBar
+            title="Filter Rule Violations"
+            scopeLabel="TABLE FILTER"
+            onReset={() => {
+              setRuleStatusFilter("");
+              setRuleSearch("");
+            }}
+          >
+            <InlineSelect
+              label="Status"
+              value={ruleStatusFilter}
+              options={[
+                { label: "Pending Attention Only", value: "pending" },
+                { label: "Fully Resolved Only", value: "resolved" },
+              ]}
+              onChange={setRuleStatusFilter}
+              placeholder="All Rules"
+            />
+            <InlineSearch
+              value={ruleSearch}
+              onChange={setRuleSearch}
+              placeholder="Search rule code..."
+            />
+          </SectionFilterBar>
+
+          {loading ? (
+            <div className="py-6 text-center text-text-muted">Loading quality audit data...</div>
+          ) : filteredRules.length === 0 ? (
+            <div className="p-6 text-center text-text-muted">No rule violations match the selected filter.</div>
+          ) : (
+            <div>
+              <div className="table-container">
+                <table className="dwbi-table">
+                  <thead>
+                    <tr>
+                      <th>Rule Code</th>
+                      <th>Total Violations</th>
+                      <th>Unresolved Count</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {paginatedRules.map((r, i) => (
+                      <tr key={i}>
+                        <td><code>{r.rule_code}</code></td>
+                        <td><strong>{r.count}</strong></td>
+                        <td>{r.unresolved_count}</td>
+                        <td>
+                          <span className={`badge ${r.unresolved_count === 0 ? "badge-success" : "badge-danger"}`}>
+                            {r.unresolved_count === 0 ? "Resolved" : "Pending Attention"}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Pagination (20 rows per page) */}
+              <Pagination
+                currentPage={rulePage}
+                totalItems={filteredRules.length}
+                pageSize={PAGE_SIZE}
+                onPageChange={setRulePage}
+              />
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Unresolved Records Table */}
-      <div className="card p-5 col-span-3">
-        <h3 className="font-bold mb-4">Unresolved Rejected Records</h3>
+      <div className="card p-5">
+        <h3 className="font-bold mb-1">Unresolved Rejected Records</h3>
+        <p className="text-text-muted text-xs mb-3">Inspect raw records rejected by validation rules and test corrective JSON payloads.</p>
+
+        <SectionFilterBar
+          title="Filter Rejected Records"
+          scopeLabel="TABLE FILTER"
+          onReset={() => {
+            setRejectionEntity("");
+            setRejectionRule("");
+            setRejectionSearch("");
+          }}
+        >
+          {availableEntities.length > 0 && (
+            <InlineSelect
+              label="Entity"
+              value={rejectionEntity}
+              options={availableEntities.map((e) => ({ label: e, value: e }))}
+              onChange={setRejectionEntity}
+              placeholder="All Entities"
+            />
+          )}
+
+          {availableRules.length > 0 && (
+            <InlineSelect
+              label="Rule Code"
+              value={rejectionRule}
+              options={availableRules.map((r) => ({ label: r, value: r }))}
+              onChange={setRejectionRule}
+              placeholder="All Rules"
+            />
+          )}
+
+          <InlineSearch
+            value={rejectionSearch}
+            onChange={setRejectionSearch}
+            placeholder="Search reason or payload..."
+          />
+        </SectionFilterBar>
+
         {data.unresolved_rejections.length === 0 ? (
-          <div className="p-5 bg-success-bg text-success rounded-sm">
+          <div className="p-5 bg-success-bg text-success rounded-lg font-medium text-sm">
             Zero unresolved errors! All data quality exceptions have been audited and resolved.
           </div>
+        ) : filteredRejections.length === 0 ? (
+          <div className="p-8 text-center text-text-muted">No unresolved records match the selected filters.</div>
         ) : (
-          <div className="table-container">
-            <table className="dwbi-table">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Target Entity</th>
-                  <th>Row #</th>
-                  <th>Rule Code</th>
-                  <th>Reason</th>
-                  <th>Payload</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.unresolved_rejections.map((rej) => (
-                  <tr key={rej.rejected_id}>
-                    <td>#{rej.rejected_id}</td>
-                    <td><strong>{rej.entity}</strong></td>
-                    <td>{rej.row_number}</td>
-                    <td><span className="badge badge-danger">{rej.rule_code}</span></td>
-                    <td>{rej.reason}</td>
-                    <td><code>{JSON.stringify(rej.payload)}</code></td>
-                    <td>
-                      <button className="btn btn-secondary px-2 py-1 text-xs" onClick={() => openRepair(rej)}>
-                        <Pencil size={14} /> Try fix
-                      </button>
-                    </td>
+          <div>
+            <div className="table-container">
+              <table className="dwbi-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Target Entity</th>
+                    <th>Row #</th>
+                    <th>Rule Code</th>
+                    <th>Reason</th>
+                    <th>Payload</th>
+                    <th>Action</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {paginatedRejections.map((rej) => (
+                    <tr key={rej.rejected_id}>
+                      <td>#{rej.rejected_id}</td>
+                      <td><strong>{rej.entity}</strong></td>
+                      <td>{rej.row_number}</td>
+                      <td><span className="badge badge-danger">{rej.rule_code}</span></td>
+                      <td>{rej.reason}</td>
+                      <td><code>{JSON.stringify(rej.payload)}</code></td>
+                      <td>
+                        <button className="btn btn-secondary px-2 py-1 text-xs" onClick={() => openRepair(rej)}>
+                          <Pencil size={14} /> Try fix
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Pagination Component (20 rows per page) */}
+            <Pagination
+              currentPage={rejectionPage}
+              totalItems={filteredRejections.length}
+              pageSize={PAGE_SIZE}
+              onPageChange={setRejectionPage}
+            />
           </div>
         )}
       </div>

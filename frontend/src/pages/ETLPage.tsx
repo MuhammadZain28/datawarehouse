@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { api } from "../api/client";
 import { EntityInfo, UploadResponse, ValidationSummaryResponse, ApproveResponse } from "../types";
+import { SectionFilterBar, InlineSelect, InlineSearch } from "../components/Filters";
+import { Pagination } from "../components/common/Pagination";
 
 export const ETLPage: React.FC = () => {
   const [entities, setEntities] = useState<EntityInfo[]>([]);
@@ -33,6 +35,37 @@ export const ETLPage: React.FC = () => {
   const [activeSubTab, setActiveSubTab] = useState<"wizard" | "history" | "reconciliation">("wizard");
   const [history, setHistory] = useState<any[]>([]);
   const [reconciliations, setReconciliations] = useState<any[]>([]);
+
+  // History tab table filtering & pagination
+  const [historyEntity, setHistoryEntity] = useState<string>("");
+  const [historyStatus, setHistoryStatus] = useState<string>("");
+  const [historySearch, setHistorySearch] = useState<string>("");
+  const [historyPage, setHistoryPage] = useState<number>(1);
+
+  // Reconciliation tab table filtering & pagination
+  const [reconcileEntity, setReconcileEntity] = useState<string>("");
+  const [reconcileMatch, setReconcileMatch] = useState<string>("");
+  const [reconcileSearch, setReconcileSearch] = useState<string>("");
+  const [reconcilePage, setReconcilePage] = useState<number>(1);
+
+  // Wizard Step 3 Rejections table filtering & pagination
+  const [wizardRejectRule, setWizardRejectRule] = useState<string>("");
+  const [wizardRejectSearch, setWizardRejectSearch] = useState<string>("");
+  const [wizardRejectPage, setWizardRejectPage] = useState<number>(1);
+
+  const PAGE_SIZE = 20;
+
+  useEffect(() => {
+    setHistoryPage(1);
+  }, [historyEntity, historyStatus, historySearch]);
+
+  useEffect(() => {
+    setReconcilePage(1);
+  }, [reconcileEntity, reconcileMatch, reconcileSearch]);
+
+  useEffect(() => {
+    setWizardRejectPage(1);
+  }, [wizardRejectRule, wizardRejectSearch, validationResult]);
 
   const currentEntityDef = entities.find((e) => e.name === selectedEntity);
   const activeStage = stage === "select" ? 1 : stage === "preview" ? 2 : stage === "validated" ? 3 : 4;
@@ -419,33 +452,87 @@ export const ETLPage: React.FC = () => {
           )}
 
           {/* Sample Rejections Table */}
-          {validationResult.sample_rejections.length > 0 && (
-            <div>
-              <h4 className="font-semibold mb-3 text-danger">Rejected Records Sample</h4>
-              <div className="overflow-x-auto rounded-lg border border-border-color">
-                <table className="w-full min-w-[760px] text-left text-sm [&_td]:border-b [&_td]:border-border-color [&_td]:px-4 [&_td]:py-3 [&_th]:bg-bg-muted [&_th]:border-b [&_th]:border-border-color [&_th]:px-4 [&_th]:py-3 [&_th]:text-xs [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-text-muted">
-                  <thead>
-                    <tr>
-                      <th>Row #</th>
-                      <th>Rule Code</th>
-                      <th>Reason</th>
-                      <th>Payload</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {validationResult.sample_rejections.map((rej, i) => (
-                      <tr key={i}>
-                        <td>{rej.row_number ?? i + 1}</td>
-                        <td><span className="rounded-full border border-danger/30 bg-danger-bg px-2.5 py-1 text-xs font-semibold text-danger">{rej.rule_code}</span></td>
-                        <td>{rej.reason}</td>
-                        <td><code>{JSON.stringify(rej.payload)}</code></td>
+          {validationResult.sample_rejections.length > 0 && (() => {
+            const availableRuleCodes = Array.from(new Set(validationResult.sample_rejections.map((r) => r.rule_code).filter(Boolean))).sort();
+            const filteredRejections = validationResult.sample_rejections.filter((rej) => {
+              if (wizardRejectRule && rej.rule_code !== wizardRejectRule) return false;
+              if (wizardRejectSearch.trim()) {
+                const q = wizardRejectSearch.toLowerCase().trim();
+                const matchCode = rej.rule_code?.toLowerCase().includes(q);
+                const matchReason = rej.reason?.toLowerCase().includes(q);
+                const matchPayload = JSON.stringify(rej.payload || "").toLowerCase().includes(q);
+                if (!matchCode && !matchReason && !matchPayload) return false;
+              }
+              return true;
+            });
+            const paginatedRejections = filteredRejections.slice((wizardRejectPage - 1) * PAGE_SIZE, wizardRejectPage * PAGE_SIZE);
+
+            return (
+              <div>
+                <h4 className="font-semibold mb-2 text-danger">Rejected Records Sample ({filteredRejections.length} rows)</h4>
+                
+                <SectionFilterBar
+                  title="Filter Rejected Rows"
+                  scopeLabel="TABLE FILTER"
+                  onReset={() => {
+                    setWizardRejectRule("");
+                    setWizardRejectSearch("");
+                  }}
+                >
+                  {availableRuleCodes.length > 0 && (
+                    <InlineSelect
+                      label="Rule Code"
+                      value={wizardRejectRule}
+                      options={availableRuleCodes.map((c) => ({ label: c, value: c }))}
+                      onChange={setWizardRejectRule}
+                      placeholder="All Rules"
+                    />
+                  )}
+                  <InlineSearch
+                    value={wizardRejectSearch}
+                    onChange={setWizardRejectSearch}
+                    placeholder="Search reason or payload..."
+                  />
+                </SectionFilterBar>
+
+                <div className="overflow-x-auto rounded-lg border border-border-color">
+                  <table className="w-full min-w-[760px] text-left text-sm [&_td]:border-b [&_td]:border-border-color [&_td]:px-4 [&_td]:py-3 [&_th]:bg-bg-muted [&_th]:border-b [&_th]:border-border-color [&_th]:px-4 [&_th]:py-3 [&_th]:text-xs [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-text-muted">
+                    <thead>
+                      <tr>
+                        <th>Row #</th>
+                        <th>Rule Code</th>
+                        <th>Reason</th>
+                        <th>Payload</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {filteredRejections.length === 0 ? (
+                        <tr>
+                          <td colSpan={4} className="px-4 py-8 text-center text-text-muted">
+                            No rejected records match the selected filter.
+                          </td>
+                        </tr>
+                      ) : paginatedRejections.map((rej, i) => (
+                        <tr key={i}>
+                          <td>{rej.row_number ?? i + 1}</td>
+                          <td><span className="rounded-full border border-danger/30 bg-danger-bg px-2.5 py-1 text-xs font-semibold text-danger">{rej.rule_code}</span></td>
+                          <td>{rej.reason}</td>
+                          <td><code>{JSON.stringify(rej.payload)}</code></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <Pagination
+                  currentPage={wizardRejectPage}
+                  totalItems={filteredRejections.length}
+                  pageSize={PAGE_SIZE}
+                  onPageChange={setWizardRejectPage}
+                />
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           <div className="flex justify-end gap-3">
             <button
@@ -502,98 +589,220 @@ export const ETLPage: React.FC = () => {
       )}
 
       {/* HISTORY TAB */}
-      {activeSubTab === "history" && (
-        <section className="rounded-xl border border-border-color bg-bg-card p-5 shadow-sm">
-          <div className="mb-4 flex items-start gap-3">
-            <div className="rounded-lg bg-info-bg p-2 text-info"><Clock3 size={20} /></div>
-            <div>
-              <h2 className="mb-1 text-lg">Import files history</h2>
-              <p className="text-sm text-text-muted">Review recent uploads and their processing outcomes.</p>
+      {activeSubTab === "history" && (() => {
+        const availableHistoryEntities = Array.from(new Set(history.map((h) => h.target_entity).filter(Boolean))).sort();
+        const filteredHistory = history.filter((row) => {
+          if (historyEntity && row.target_entity !== historyEntity) return false;
+          if (historyStatus && row.status !== historyStatus) return false;
+          if (historySearch.trim()) {
+            const q = historySearch.toLowerCase().trim();
+            const matchFile = row.original_filename?.toLowerCase().includes(q);
+            const matchEntity = row.target_entity?.toLowerCase().includes(q);
+            if (!matchFile && !matchEntity) return false;
+          }
+          return true;
+        });
+        const paginatedHistory = filteredHistory.slice((historyPage - 1) * PAGE_SIZE, historyPage * PAGE_SIZE);
+
+        return (
+          <section className="rounded-xl border border-border-color bg-bg-card p-5 shadow-sm">
+            <div className="mb-4 flex items-start gap-3">
+              <div className="rounded-lg bg-info-bg p-2 text-info"><Clock3 size={20} /></div>
+              <div>
+                <h2 className="mb-1 text-lg font-bold">Import files history</h2>
+                <p className="text-sm text-text-muted">Review recent uploads and their processing outcomes.</p>
+              </div>
             </div>
-          </div>
-          <div className="overflow-x-auto rounded-lg border border-border-color">
-            <table className="w-full min-w-[820px] text-left text-sm [&_td]:border-b [&_td]:border-border-color [&_td]:px-4 [&_td]:py-3 [&_th]:bg-bg-muted [&_th]:border-b [&_th]:border-border-color [&_th]:px-4 [&_th]:py-3 [&_th]:text-xs [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-text-muted">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Target Entity</th>
-                  <th>Filename</th>
-                  <th>Size</th>
-                  <th>Status</th>
-                  <th>Total / Valid / Rejected</th>
-                  <th>Uploaded At</th>
-                </tr>
-              </thead>
-              <tbody>
-                {history.length === 0 ? (
-                  <tr><td colSpan={7} className="px-4 py-10 text-center text-text-muted">No import history available yet.</td></tr>
-                ) : history.map((row) => (
-                  <tr key={row.import_file_id}>
-                    <td>#{row.import_file_id}</td>
-                    <td><strong>{row.target_entity}</strong></td>
-                    <td>{row.original_filename}</td>
-                    <td>{(row.size_bytes / 1024).toFixed(1)} KB</td>
-                    <td>
-                      <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${row.status === "loaded" ? "border-success/30 bg-success-bg text-success" : row.status === "failed" ? "border-danger/30 bg-danger-bg text-danger" : "border-info/30 bg-info-bg text-info"}`}>
-                        {row.status}
-                      </span>
-                    </td>
-                    <td>{row.rows_total ?? "-"} / {row.rows_valid ?? "-"} / {row.rows_rejected ?? "-"}</td>
-                    <td>{new Date(row.uploaded_at).toLocaleString()}</td>
+
+            <SectionFilterBar
+              title="Filter Import History"
+              scopeLabel="TABLE FILTER"
+              onReset={() => {
+                setHistoryEntity("");
+                setHistoryStatus("");
+                setHistorySearch("");
+              }}
+            >
+              {availableHistoryEntities.length > 0 && (
+                <InlineSelect
+                  label="Entity"
+                  value={historyEntity}
+                  options={availableHistoryEntities.map((e) => ({ label: e, value: e }))}
+                  onChange={setHistoryEntity}
+                  placeholder="All Entities"
+                />
+              )}
+              <InlineSelect
+                label="Status"
+                value={historyStatus}
+                options={[
+                  { label: "Loaded", value: "loaded" },
+                  { label: "Failed", value: "failed" },
+                  { label: "Validated", value: "validated" },
+                  { label: "Rejected", value: "rejected" },
+                  { label: "Uploaded", value: "uploaded" },
+                ]}
+                onChange={setHistoryStatus}
+                placeholder="All Statuses"
+              />
+              <InlineSearch
+                value={historySearch}
+                onChange={setHistorySearch}
+                placeholder="Search filename or entity..."
+              />
+            </SectionFilterBar>
+
+            <div className="overflow-x-auto rounded-lg border border-border-color">
+              <table className="w-full min-w-[820px] text-left text-sm [&_td]:border-b [&_td]:border-border-color [&_td]:px-4 [&_td]:py-3 [&_th]:bg-bg-muted [&_th]:border-b [&_th]:border-border-color [&_th]:px-4 [&_th]:py-3 [&_th]:text-xs [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-text-muted">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Target Entity</th>
+                    <th>Filename</th>
+                    <th>Size</th>
+                    <th>Status</th>
+                    <th>Total / Valid / Rejected</th>
+                    <th>Uploaded At</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
+                </thead>
+                <tbody>
+                  {filteredHistory.length === 0 ? (
+                    <tr><td colSpan={7} className="px-4 py-10 text-center text-text-muted">No import history matches the selected filters.</td></tr>
+                  ) : paginatedHistory.map((row) => (
+                    <tr key={row.import_file_id}>
+                      <td>#{row.import_file_id}</td>
+                      <td><strong>{row.target_entity}</strong></td>
+                      <td>{row.original_filename}</td>
+                      <td>{(row.size_bytes / 1024).toFixed(1)} KB</td>
+                      <td>
+                        <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${row.status === "loaded" ? "border-success/30 bg-success-bg text-success" : row.status === "failed" ? "border-danger/30 bg-danger-bg text-danger" : "border-info/30 bg-info-bg text-info"}`}>
+                          {row.status}
+                        </span>
+                      </td>
+                      <td>{row.rows_total ?? "-"} / {row.rows_valid ?? "-"} / {row.rows_rejected ?? "-"}</td>
+                      <td>{new Date(row.uploaded_at).toLocaleString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <Pagination
+              currentPage={historyPage}
+              totalItems={filteredHistory.length}
+              pageSize={PAGE_SIZE}
+              onPageChange={setHistoryPage}
+            />
+          </section>
+        );
+      })()}
 
       {/* RECONCILIATION TAB */}
-      {activeSubTab === "reconciliation" && (
-        <section className="rounded-xl border border-border-color bg-bg-card p-5 shadow-sm">
-          <div className="mb-4 flex items-start gap-3">
-            <div className="rounded-lg bg-success-bg p-2 text-success"><ListChecks size={20} /></div>
-            <div>
-              <h2 className="mb-1 text-lg">Source vs destination reconciliation</h2>
-              <p className="text-sm text-text-muted">Confirm that records read, rejected, and loaded remain traceable.</p>
+      {activeSubTab === "reconciliation" && (() => {
+        const availableReconcileEntities = Array.from(new Set(reconciliations.map((r) => r.entity).filter(Boolean))).sort();
+        const filteredReconciliations = reconciliations.filter((row) => {
+          if (reconcileEntity && row.entity !== reconcileEntity) return false;
+          if (reconcileMatch === "match" && !row.is_match) return false;
+          if (reconcileMatch === "mismatch" && row.is_match) return false;
+          if (reconcileSearch.trim()) {
+            const q = reconcileSearch.toLowerCase().trim();
+            const matchSource = row.source_name?.toLowerCase().includes(q);
+            const matchEntity = row.entity?.toLowerCase().includes(q);
+            if (!matchSource && !matchEntity) return false;
+          }
+          return true;
+        });
+        const paginatedReconciliations = filteredReconciliations.slice((reconcilePage - 1) * PAGE_SIZE, reconcilePage * PAGE_SIZE);
+
+        return (
+          <section className="rounded-xl border border-border-color bg-bg-card p-5 shadow-sm">
+            <div className="mb-4 flex items-start gap-3">
+              <div className="rounded-lg bg-success-bg p-2 text-success"><ListChecks size={20} /></div>
+              <div>
+                <h2 className="mb-1 text-lg font-bold">Source vs destination reconciliation</h2>
+                <p className="text-sm text-text-muted">Confirm that records read, rejected, and loaded remain traceable.</p>
+              </div>
             </div>
-          </div>
-          <div className="overflow-x-auto rounded-lg border border-border-color">
-            <table className="w-full min-w-[900px] text-left text-sm [&_td]:border-b [&_td]:border-border-color [&_td]:px-4 [&_td]:py-3 [&_th]:bg-bg-muted [&_th]:border-b [&_th]:border-border-color [&_th]:px-4 [&_th]:py-3 [&_th]:text-xs [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-text-muted">
-              <thead>
-                <tr>
-                  <th>Run ID</th>
-                  <th>Source Job</th>
-                  <th>Entity</th>
-                  <th>Expected Count (Read - Rejected)</th>
-                  <th>Loaded Count (Insert + Update + Unchanged)</th>
-                  <th>Reconciled?</th>
-                  <th>Execution Time</th>
-                </tr>
-              </thead>
-              <tbody>
-                {reconciliations.length === 0 ? (
-                  <tr><td colSpan={7} className="px-4 py-10 text-center text-text-muted">No reconciliation records available yet.</td></tr>
-                ) : reconciliations.map((rec) => (
-                  <tr key={rec.reconciliation_id}>
-                    <td>#{rec.run_id}</td>
-                    <td>{rec.source_name}</td>
-                    <td><strong>{rec.entity}</strong></td>
-                    <td>{rec.expected_count}</td>
-                    <td>{rec.loaded_count}</td>
-                    <td>
-                      <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${rec.is_match ? "border-success/30 bg-success-bg text-success" : "border-danger/30 bg-danger-bg text-danger"}`}>
-                        {rec.is_match ? "MATCH" : "MISMATCH"}
-                      </span>
-                    </td>
-                    <td>{new Date(rec.started_at).toLocaleString()}</td>
+
+            <SectionFilterBar
+              title="Filter Reconciliation Audit"
+              scopeLabel="TABLE FILTER"
+              onReset={() => {
+                setReconcileEntity("");
+                setReconcileMatch("");
+                setReconcileSearch("");
+              }}
+            >
+              {availableReconcileEntities.length > 0 && (
+                <InlineSelect
+                  label="Entity"
+                  value={reconcileEntity}
+                  options={availableReconcileEntities.map((e) => ({ label: e, value: e }))}
+                  onChange={setReconcileEntity}
+                  placeholder="All Entities"
+                />
+              )}
+              <InlineSelect
+                label="Reconciliation Status"
+                value={reconcileMatch}
+                options={[
+                  { label: "Matches (100% OK)", value: "match" },
+                  { label: "Discrepancies (Mismatches)", value: "mismatch" },
+                ]}
+                onChange={setReconcileMatch}
+                placeholder="All Outcomes"
+              />
+              <InlineSearch
+                value={reconcileSearch}
+                onChange={setReconcileSearch}
+                placeholder="Search job or entity..."
+              />
+            </SectionFilterBar>
+
+            <div className="overflow-x-auto rounded-lg border border-border-color">
+              <table className="w-full min-w-[900px] text-left text-sm [&_td]:border-b [&_td]:border-border-color [&_td]:px-4 [&_td]:py-3 [&_th]:bg-bg-muted [&_th]:border-b [&_th]:border-border-color [&_th]:px-4 [&_th]:py-3 [&_th]:text-xs [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-text-muted">
+                <thead>
+                  <tr>
+                    <th>Run ID</th>
+                    <th>Source Job</th>
+                    <th>Entity</th>
+                    <th>Expected Count (Read - Rejected)</th>
+                    <th>Loaded Count (Insert + Update + Unchanged)</th>
+                    <th>Reconciled?</th>
+                    <th>Execution Time</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
+                </thead>
+                <tbody>
+                  {filteredReconciliations.length === 0 ? (
+                    <tr><td colSpan={7} className="px-4 py-10 text-center text-text-muted">No reconciliation records match the selected filters.</td></tr>
+                  ) : paginatedReconciliations.map((rec) => (
+                    <tr key={rec.reconciliation_id}>
+                      <td>#{rec.run_id}</td>
+                      <td>{rec.source_name}</td>
+                      <td><strong>{rec.entity}</strong></td>
+                      <td>{rec.expected_count}</td>
+                      <td>{rec.loaded_count}</td>
+                      <td>
+                        <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${rec.is_match ? "border-success/30 bg-success-bg text-success" : "border-danger/30 bg-danger-bg text-danger"}`}>
+                          {rec.is_match ? "MATCH" : "MISMATCH"}
+                        </span>
+                      </td>
+                      <td>{new Date(rec.started_at).toLocaleString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <Pagination
+              currentPage={reconcilePage}
+              totalItems={filteredReconciliations.length}
+              pageSize={PAGE_SIZE}
+              onPageChange={setReconcilePage}
+            />
+          </section>
+        );
+      })()}
     </div>
   );
 };

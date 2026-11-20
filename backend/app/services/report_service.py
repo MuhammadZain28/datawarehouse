@@ -132,7 +132,7 @@ class ReportService:
 
         elif report_type == "fee_summary":
             title = "School Fee Invoicing & Collection Summary"
-            headers = ["Academic Year", "Department", "Class", "Invoices", "Invoiced ($)", "Collected ($)", "Outstanding ($)", "Overdue Invoices"]
+            headers = ["Academic Year", "Department", "Class", "Invoices", "Invoiced ($)", "Collected ($)", "Overdue ($)", "Overdue Invoices"]
             rows = self.db.execute(text(f"""
                 SELECT academic_year, department_name, class_name, invoice_count,
                        total_invoiced, total_collected, total_outstanding, overdue_invoices

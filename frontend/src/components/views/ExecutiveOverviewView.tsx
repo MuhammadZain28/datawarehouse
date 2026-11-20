@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Users,
   CalendarCheck,
@@ -20,22 +20,25 @@ import {
 } from "recharts";
 import { api } from "../../api/client";
 import { ExecutiveOverview } from "../../types";
+import { useDashboardFilters } from "../../context/DashboardFilterContext";
+import { PageFilterBar } from "../Filters";
 
-const COLORS = ["var(--chart-primary)", "var(--chart-amber)", "var(--chart-teal)", "var(--chart-violet)", "var(--chart-sky)"];
+const COLORS = ["var(--chart-primary)", "var(--chart-amber)", "var(--chart-secondary)", "var(--chart-secondary)", "var(--chart-sky)"];
 
 export const ExecutiveOverviewView: React.FC = () => {
   const [data, setData] = useState<ExecutiveOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { filters } = useDashboardFilters();
 
   useEffect(() => {
-    loadOverview();
-  }, []);
+    loadOverview(filters);
+  }, [filters]);
 
-  const loadOverview = async () => {
+  const loadOverview = async (activeFilters = filters) => {
     setLoading(true);
     try {
-      const res = await api.getOverview();
+      const res = await api.getOverview(activeFilters);
       setData(res);
     } catch (err: any) {
       setError(err.message);
@@ -65,7 +68,12 @@ export const ExecutiveOverviewView: React.FC = () => {
   ].filter((d) => d.value > 0);
 
   return (
-    <div className="flex flex-col gap-7">
+    <div className="flex flex-col gap-6">
+      <PageFilterBar
+        title="Executive Overview Filters"
+        description="Filter institutional KPIs and cross-sectional status distribution across the school."
+        showDateRange={true}
+      />
       {/* KPI Cards Grid */}
       <div className="kpi-grid">
         {/* 1. Student Population */}
@@ -118,7 +126,7 @@ export const ExecutiveOverviewView: React.FC = () => {
             <span className="kpi-label">Collected Fees</span>
             <span className="kpi-val">${Number(data.finance.total_collected).toLocaleString()}</span>
             <span className="text-sm text-text-muted">
-              Outstanding: ${Number(data.finance.total_outstanding).toLocaleString()}
+              Overdue: ${Number(data.finance.total_outstanding).toLocaleString()}
             </span>
           </div>
           <div className="kpi-icon kpi-icon-warning">
@@ -132,7 +140,7 @@ export const ExecutiveOverviewView: React.FC = () => {
         {/* Monthly Fee Collections */}
         <div className="card">
           <h3 className="font-bold mb-4">Monthly Fee Collections</h3>
-          <div className="w-full h-[260px]">
+          <div className="w-full h-65">
             <ResponsiveContainer>
               <BarChart data={data.finance.monthly_fee_collections} margin={{ top: 10, right: 20, left: 20, bottom: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--chart-grid)" />
@@ -141,7 +149,7 @@ export const ExecutiveOverviewView: React.FC = () => {
                 <Tooltip
                   cursor={{ fill: "var(--chart-hover)", opacity: 0.25 }}
                   contentStyle={{ backgroundColor: "var(--chart-tooltip-bg)", border: "1px solid var(--chart-tooltip-border)", borderRadius: "10px", color: "var(--chart-tooltip-text)" }}
-                  formatter={(value: any) => [`$${Number(value).toLocaleString()}`, "Amount"]}
+                  formatter={(value: any) => [`Rs. ${Number(value).toLocaleString()}`, "Amount"]}
                 />
                 <Bar dataKey="amount_collected" fill="var(--chart-primary)" radius={[4, 4, 0, 0]} />
               </BarChart>
@@ -152,7 +160,7 @@ export const ExecutiveOverviewView: React.FC = () => {
         {/* Student Status Distribution */}
         <div className="card">
           <h3 className="font-bold mb-4">Student Status Distribution</h3>
-          <div className="w-full h-[260px]">
+          <div className="w-full h-65">
             {studentStatusData.length > 0 ? (
               <ResponsiveContainer>
                 <PieChart>
@@ -183,7 +191,7 @@ export const ExecutiveOverviewView: React.FC = () => {
       {/* Data Quality Health Alert Card */}
       <div className="card card-accent flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <div className="w-[42px] h-[42px] rounded-full bg-[var(--color-primary-light)] text-[var(--color-primary)] flex items-center justify-center">
+          <div className="w-10.5 h-10.5 rounded-full bg-primary-light text-primary flex items-center justify-center">
             <ShieldCheck size={24} />
           </div>
           <div>

@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Upload,
   CheckCircle,
@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 import { api } from "../../api/client";
 import { EntityInfo, UploadResponse, ValidationSummaryResponse, ApproveResponse } from "../../types";
+import { SectionFilterBar, InlineSelect, InlineSearch } from "../Filters";
+import { Pagination } from "../common/Pagination";
 
 export const ETLPipelineView: React.FC = () => {
   const [entities, setEntities] = useState<EntityInfo[]>([]);
@@ -31,6 +33,28 @@ export const ETLPipelineView: React.FC = () => {
   const [activeSubTab, setActiveSubTab] = useState<"wizard" | "history" | "reconciliation">("wizard");
   const [history, setHistory] = useState<any[]>([]);
   const [reconciliations, setReconciliations] = useState<any[]>([]);
+
+  // History tab filtering & pagination
+  const [historyEntity, setHistoryEntity] = useState<string>("");
+  const [historyStatus, setHistoryStatus] = useState<string>("");
+  const [historySearch, setHistorySearch] = useState<string>("");
+  const [historyPage, setHistoryPage] = useState<number>(1);
+
+  // Reconciliation tab filtering & pagination
+  const [reconcileEntity, setReconcileEntity] = useState<string>("");
+  const [reconcileMatch, setReconcileMatch] = useState<string>("");
+  const [reconcileSearch, setReconcileSearch] = useState<string>("");
+  const [reconcilePage, setReconcilePage] = useState<number>(1);
+
+  const PAGE_SIZE = 20;
+
+  useEffect(() => {
+    setHistoryPage(1);
+  }, [historyEntity, historyStatus, historySearch]);
+
+  useEffect(() => {
+    setReconcilePage(1);
+  }, [reconcileEntity, reconcileMatch, reconcileSearch]);
 
   useEffect(() => {
     loadEntities();
@@ -440,7 +464,7 @@ export const ETLPipelineView: React.FC = () => {
           {/* STAGE 4: LOADED & RECONCILED */}
           {stage === "loaded" && approveResult && (
             <div className="text-center py-8">
-              <div className="w-[64px] h-[64px] rounded-full bg-success-bg text-success flex items-center justify-center mx-auto mb-4">
+              <div className="w-16 h-16 rounded-full bg-success-bg text-success flex items-center justify-center mx-auto mb-4">
                 <CheckCircle size={36} />
               </div>
               <h2 className="font-bold mb-2">ETL Run & Transformation Succeeded!</h2>
@@ -479,82 +503,214 @@ export const ETLPipelineView: React.FC = () => {
       )}
 
       {/* HISTORY TAB */}
-      {activeSubTab === "history" && (
-        <div className="card">
-          <h3 className="font-bold mb-4">Import Files History</h3>
-          <div className="table-container">
-            <table className="dwbi-table">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Target Entity</th>
-                  <th>Filename</th>
-                  <th>Size</th>
-                  <th>Status</th>
-                  <th>Total / Valid / Rejected</th>
-                  <th>Uploaded At</th>
-                </tr>
-              </thead>
-              <tbody>
-                {history.map((row) => (
-                  <tr key={row.import_file_id}>
-                    <td>#{row.import_file_id}</td>
-                    <td><strong>{row.target_entity}</strong></td>
-                    <td>{row.original_filename}</td>
-                    <td>{(row.size_bytes / 1024).toFixed(1)} KB</td>
-                    <td>
-                      <span className={`badge ${row.status === "loaded" ? "badge-success" : row.status === "failed" ? "badge-danger" : "badge-info"}`}>
-                        {row.status}
-                      </span>
-                    </td>
-                    <td>{row.rows_total ?? "-"} / {row.rows_valid ?? "-"} / {row.rows_rejected ?? "-"}</td>
-                    <td>{new Date(row.uploaded_at).toLocaleString()}</td>
+      {activeSubTab === "history" && (() => {
+        const availableEntities = Array.from(new Set(history.map((h) => h.target_entity).filter(Boolean))).sort();
+        const filteredHistory = history.filter((row) => {
+          if (historyEntity && row.target_entity !== historyEntity) return false;
+          if (historyStatus && row.status !== historyStatus) return false;
+          if (historySearch.trim()) {
+            const q = historySearch.toLowerCase().trim();
+            const matchFile = row.original_filename?.toLowerCase().includes(q);
+            const matchEntity = row.target_entity?.toLowerCase().includes(q);
+            if (!matchFile && !matchEntity) return false;
+          }
+          return true;
+        });
+        const paginatedHistory = filteredHistory.slice((historyPage - 1) * PAGE_SIZE, historyPage * PAGE_SIZE);
+
+        return (
+          <div className="card p-5">
+            <h3 className="font-bold mb-2">Import Files History</h3>
+            <SectionFilterBar
+              title="Filter History"
+              scopeLabel="TABLE FILTER"
+              onReset={() => {
+                setHistoryEntity("");
+                setHistoryStatus("");
+                setHistorySearch("");
+              }}
+            >
+              {availableEntities.length > 0 && (
+                <InlineSelect
+                  label="Entity"
+                  value={historyEntity}
+                  options={availableEntities.map((e) => ({ label: e, value: e }))}
+                  onChange={setHistoryEntity}
+                  placeholder="All Entities"
+                />
+              )}
+              <InlineSelect
+                label="Status"
+                value={historyStatus}
+                options={[
+                  { label: "Loaded", value: "loaded" },
+                  { label: "Failed", value: "failed" },
+                  { label: "Validated", value: "validated" },
+                  { label: "Rejected", value: "rejected" },
+                  { label: "Uploaded", value: "uploaded" },
+                ]}
+                onChange={setHistoryStatus}
+                placeholder="All Statuses"
+              />
+              <InlineSearch
+                value={historySearch}
+                onChange={setHistorySearch}
+                placeholder="Search filename or entity..."
+              />
+            </SectionFilterBar>
+
+            <div className="table-container">
+              <table className="dwbi-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Target Entity</th>
+                    <th>Filename</th>
+                    <th>Size</th>
+                    <th>Status</th>
+                    <th>Total / Valid / Rejected</th>
+                    <th>Uploaded At</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {filteredHistory.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="px-4 py-8 text-center text-text-muted">
+                        No import history matches the selected filters.
+                      </td>
+                    </tr>
+                  ) : paginatedHistory.map((row) => (
+                    <tr key={row.import_file_id}>
+                      <td>#{row.import_file_id}</td>
+                      <td><strong>{row.target_entity}</strong></td>
+                      <td>{row.original_filename}</td>
+                      <td>{(row.size_bytes / 1024).toFixed(1)} KB</td>
+                      <td>
+                        <span className={`badge ${row.status === "loaded" ? "badge-success" : row.status === "failed" ? "badge-danger" : "badge-info"}`}>
+                          {row.status}
+                        </span>
+                      </td>
+                      <td>{row.rows_total ?? "-"} / {row.rows_valid ?? "-"} / {row.rows_rejected ?? "-"}</td>
+                      <td>{new Date(row.uploaded_at).toLocaleString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <Pagination
+              currentPage={historyPage}
+              totalItems={filteredHistory.length}
+              pageSize={PAGE_SIZE}
+              onPageChange={setHistoryPage}
+            />
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* RECONCILIATION TAB */}
-      {activeSubTab === "reconciliation" && (
-        <div className="card">
-          <h3 className="font-bold mb-4">Source vs Destination Reconciliation Log</h3>
-          <div className="table-container">
-            <table className="dwbi-table">
-              <thead>
-                <tr>
-                  <th>Run ID</th>
-                  <th>Source Job</th>
-                  <th>Entity</th>
-                  <th>Expected Count (Read - Rejected)</th>
-                  <th>Loaded Count (Insert + Update + Unchanged)</th>
-                  <th>Reconciled?</th>
-                  <th>Execution Time</th>
-                </tr>
-              </thead>
-              <tbody>
-                {reconciliations.map((rec) => (
-                  <tr key={rec.reconciliation_id}>
-                    <td>#{rec.run_id}</td>
-                    <td>{rec.source_name}</td>
-                    <td><strong>{rec.entity}</strong></td>
-                    <td>{rec.expected_count}</td>
-                    <td>{rec.loaded_count}</td>
-                    <td>
-                      <span className={`badge ${rec.is_match ? "badge-success" : "badge-danger"}`}>
-                        {rec.is_match ? "MATCH" : "MISMATCH"}
-                      </span>
-                    </td>
-                    <td>{new Date(rec.started_at).toLocaleString()}</td>
+      {activeSubTab === "reconciliation" && (() => {
+        const availableEntities = Array.from(new Set(reconciliations.map((r) => r.entity).filter(Boolean))).sort();
+        const filteredReconcile = reconciliations.filter((row) => {
+          if (reconcileEntity && row.entity !== reconcileEntity) return false;
+          if (reconcileMatch === "match" && !row.is_match) return false;
+          if (reconcileMatch === "mismatch" && row.is_match) return false;
+          if (reconcileSearch.trim()) {
+            const q = reconcileSearch.toLowerCase().trim();
+            const matchSource = row.source_name?.toLowerCase().includes(q);
+            const matchEntity = row.entity?.toLowerCase().includes(q);
+            if (!matchSource && !matchEntity) return false;
+          }
+          return true;
+        });
+        const paginatedReconcile = filteredReconcile.slice((reconcilePage - 1) * PAGE_SIZE, reconcilePage * PAGE_SIZE);
+
+        return (
+          <div className="card p-5">
+            <h3 className="font-bold mb-2">Source vs Destination Reconciliation Log</h3>
+            <SectionFilterBar
+              title="Filter Reconciliation"
+              scopeLabel="TABLE FILTER"
+              onReset={() => {
+                setReconcileEntity("");
+                setReconcileMatch("");
+                setReconcileSearch("");
+              }}
+            >
+              {availableEntities.length > 0 && (
+                <InlineSelect
+                  label="Entity"
+                  value={reconcileEntity}
+                  options={availableEntities.map((e) => ({ label: e, value: e }))}
+                  onChange={setReconcileEntity}
+                  placeholder="All Entities"
+                />
+              )}
+              <InlineSelect
+                label="Reconciled"
+                value={reconcileMatch}
+                options={[
+                  { label: "Matches (100% OK)", value: "match" },
+                  { label: "Discrepancies", value: "mismatch" },
+                ]}
+                onChange={setReconcileMatch}
+                placeholder="All Outcomes"
+              />
+              <InlineSearch
+                value={reconcileSearch}
+                onChange={setReconcileSearch}
+                placeholder="Search job or entity..."
+              />
+            </SectionFilterBar>
+
+            <div className="table-container">
+              <table className="dwbi-table">
+                <thead>
+                  <tr>
+                    <th>Run ID</th>
+                    <th>Source Job</th>
+                    <th>Entity</th>
+                    <th>Expected Count (Read - Rejected)</th>
+                    <th>Loaded Count (Insert + Update + Unchanged)</th>
+                    <th>Reconciled?</th>
+                    <th>Execution Time</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {filteredReconcile.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="px-4 py-8 text-center text-text-muted">
+                        No reconciliation records match the selected filters.
+                      </td>
+                    </tr>
+                  ) : paginatedReconcile.map((rec) => (
+                    <tr key={rec.reconciliation_id}>
+                      <td>#{rec.run_id}</td>
+                      <td>{rec.source_name}</td>
+                      <td><strong>{rec.entity}</strong></td>
+                      <td>{rec.expected_count}</td>
+                      <td>{rec.loaded_count}</td>
+                      <td>
+                        <span className={`badge ${rec.is_match ? "badge-success" : "badge-danger"}`}>
+                          {rec.is_match ? "MATCH" : "MISMATCH"}
+                        </span>
+                      </td>
+                      <td>{new Date(rec.started_at).toLocaleString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <Pagination
+              currentPage={reconcilePage}
+              totalItems={filteredReconcile.length}
+              pageSize={PAGE_SIZE}
+              onPageChange={setReconcilePage}
+            />
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 };

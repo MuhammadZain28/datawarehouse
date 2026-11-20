@@ -67,7 +67,7 @@ export default function Sidebar({
   return (
     <aside
       aria-label="Primary"
-      className="sticky top-0 flex w-17 shrink-0 flex-col items-center justify-between py-1 z-50 shadow-md"
+      className="sticky top-16 flex w-17 flex-col items-center gap-4 justify-between py-1 z-50 h-0"
     >
       {/* Top: logo + theme switch */}
       <div className="flex flex-col items-center gap-4">

@@ -13,62 +13,69 @@
    Everything else is in :root (see below).
 ========================================================= */
 
+
 @theme {
   /* Typography */
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system,
     BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
-  /* Backgrounds  ->  bg-bg-main, bg-bg-card ... */
-  --color-bg-main: #f4f4f5;
+  /* Backgrounds */
+  --color-bg-main: #f5f6fb;
   --color-bg-sidebar: #ffffff;
   --color-bg-card: #ffffff;
-  --color-bg-muted: #f3f4f6;
+  --color-bg-muted: #f1f2f9;
   --color-bg-elevated: #ffffff;
-  --color-bg-inset: #f9fafb;
-  --color-bg-inverse: #18181b;
+  --color-bg-inset: #f8f9fd;
+  --color-bg-inverse: #18182b;
 
-  /* Text  ->  text-text-main, text-text-muted ... */
-  --color-text-main: #18181b;
+  /* Text */
+  --color-text-main: #18182b;
   --color-text-secondary: #4b5563;
-  --color-text-muted: #71717a;
+  --color-text-muted: #71758a;
   --color-text-inverse: #ffffff;
 
-  /* Borders  ->  border-border-color, ring-border-focus ... */
-  --color-border-color: #e4e4e7;
-  --color-border-focus: #ea4c23;
-  --color-border-input: #d1d5db;
+  /* Borders */
+  --color-border-color: #e2e4f0;
+  --color-border-focus: #4f46e5;
+  --color-border-input: #cbd0e1;
 
-  /* Primary - Vermilion Terracotta */
-  --color-primary: #ea4c23;
-  --color-primary-hover: #d13b15;
-  --color-primary-light: #fff1ed;
-  --color-primary-muted: #fed7cb;
+  /* Primary - Indigo */
+  --color-primary: #4f46e5;
+  --color-primary-hover: #4338ca;
+  --color-primary-light: #eef2ff;
+  --color-primary-muted: #c7d2fe;
+  --color-primary-gradient: linear-gradient(90deg, #4f46e5 0%, #4338ca 100%);
 
   /* Secondary / Accent Surfaces */
-  --color-dark-accent: #18181b;
-  --color-dark-accent-hover: #27272a;
-  --color-dark-accent-light: #f4f4f5;
+  --color-dark-accent: #18182b;
+  --color-dark-accent-hover: #272744;
+  --color-dark-accent-light: #f1f2f9;
 
   /* Semantic statuses */
   --color-success: #16a34a;
   --color-success-bg: #dcfce7;
   --color-success-border: #bbf7d0;
+
   --color-warning: #d97706;
   --color-warning-bg: #fef3c7;
   --color-warning-border: #fde68a;
+
   --color-danger: #dc2626;
   --color-danger-bg: #fee2e2;
   --color-danger-border: #fca5a5;
+
   --color-info: #0284c7;
   --color-info-bg: #e0f2fe;
   --color-info-border: #bae6fd;
 
-  --color-dashboard-bg: #f4f4f5;
+  --color-dashboard-bg: #f5f6fb;
 
   /* Shadows */
-  --shadow-sm: 0 1px 2px 0 rgb(24 24 27 / 4%);
-  --shadow-md: 0 4px 6px -1px rgb(24 24 27 / 6%), 0 2px 4px -2px rgb(24 24 27 / 3%);
-  --shadow-lg: 0 10px 15px -3px rgb(24 24 27 / 7%), 0 4px 6px -4px rgb(24 24 27 / 3%);
+  --shadow-sm: 0 1px 2px 0 rgb(24 24 43 / 4%);
+  --shadow-md: 0 4px 6px -1px rgb(24 24 43 / 6%),
+    0 2px 4px -2px rgb(24 24 43 / 3%);
+  --shadow-lg: 0 10px 15px -3px rgb(24 24 43 / 7%),
+    0 4px 6px -4px rgb(24 24 43 / 3%);
 
   /* Radius */
   --radius-sm: 8px;
@@ -76,11 +83,12 @@
   --radius-lg: 18px;
 }
 
-/* Plain CSS variables (no utilities needed) */
+/* Plain CSS variables */
 :root {
   /* Chart palette */
   --chart-primary: var(--color-primary);
-  --chart-red: #ea580c;
+  --chart-secondary: var(--color-dark-accent);
+  --chart-red: #ef4444;
   --chart-orange: #f97316;
   --chart-amber: #f59e0b;
   --chart-lime: #84cc16;
@@ -96,6 +104,7 @@
   --chart-pink: #ec4899;
   --chart-rose: #f43f5e;
   --chart-slate: #6b7280;
+
   --chart-grid: var(--color-border-color);
   --chart-axis: var(--color-text-muted);
   --chart-tooltip-bg: var(--color-bg-card);
@@ -103,80 +112,94 @@
   --chart-tooltip-text: var(--color-text-main);
   --chart-hover: var(--color-bg-muted);
 
-  /* Surfaces */
+  /* Light surfaces */
   --surface-default: #ffffff;
-  --surface-muted: #f9fafb;
+  --surface-muted: #f8f9fd;
   --surface-elevated: #ffffff;
-  --surface-raised: #f3f4f6;
-  --surface-border: #e4e4e7;
+  --surface-raised: #f1f2f9;
+  --surface-border: #e2e4f0;
 
-  --surface-default-dark: #090a08;
-  --surface-muted-dark: #0c0d0c;
-  --surface-elevated-dark: #111510;
-  --surface-raised-dark: #1a1d19;
-  --surface-border-dark: #30332d;
+  /* Dark surfaces - Indigo charcoal */
+  --surface-default-dark: #090a12;
+  --surface-muted-dark: #0c0e19;
+  --surface-elevated-dark: #111421;
+  --surface-raised-dark: #1a1e30;
+  --surface-border-dark: #292e46;
 
-  /* Aliases (kept out of @theme: --text-* is Tailwind's font-size namespace) */
-  --text-default: #18181b;
+  /* Text aliases */
+  --text-default: #18182b;
   --text-secondary: #4b5563;
-  --text-muted: #71717a;
+  --text-muted: #71758a;
   --text-inverse: #ffffff;
 
-  --border-default: #e4e4e7;
-  --border-focused: #ea4c23;
+  /* Border aliases */
+  --border-default: #e2e4f0;
+  --border-focused: #4f46e5;
 
-  --primary-default: #ea4c23;
-  --primary-hover: #d13b15;
-  --primary-light: #fff1ed;
-  --primary-muted: #fed7cb;
+  /* Primary aliases */
+  --primary-default: #4f46e5;
+  --primary-hover: #4338ca;
+  --primary-light: #eef2ff;
+  --primary-muted: #c7d2fe;
+  --primary-gradient: linear-gradient(90deg, #4f46e5 0%, #4338ca 100%);
 
+  /* Status aliases */
   --success-default: #16a34a;
   --success-bg: #dcfce7;
   --success-muted: #bbf7d0;
+
   --warning-default: #d97706;
   --warning-bg: #fef3c7;
   --warning-muted: #fde68a;
+
   --danger-default: #dc2626;
   --danger-bg: #fee2e2;
   --danger-muted: #fca5a5;
+
   --info-default: #0284c7;
   --info-bg: #e0f2fe;
   --info-muted: #bae6fd;
 }
 
 /* =========================================================
-   3. DARK THEME - BLACK / CHARCOAL / LIME
+   DARK THEME - BLACK / CHARCOAL / INDIGO
 ========================================================= */
 
 .dark {
   color-scheme: dark;
 
   /* Backgrounds */
-  --color-bg-main: #090a08;
-  --color-bg-sidebar: #050605;
-  --color-bg-card: #111510;
-  --color-bg-muted: #22251f;
-  --color-bg-elevated: #111510;
-  --color-bg-inset: #0c0d0c;
-  --color-dashboard-bg: #090a08;
-  --color-bg-inverse: #f4f5f0;
+  --color-bg-main: #090a12;
+  --color-bg-sidebar: #070810;
+  --color-bg-card: #111421;
+  --color-bg-muted: #1a1e30;
+  --color-bg-elevated: #141827;
+  --color-bg-inset: #0c0e19;
+  --color-dashboard-bg: #090a12;
+  --color-bg-inverse: #f4f5ff;
 
   /* Text */
-  --color-text-main: #f4f5f0;
-  --color-text-secondary: #c4c7bc;
-  --color-text-muted: #a1a59a;
-  --color-text-inverse: #090a08;
+  --color-text-main: #f4f5ff;
+  --color-text-secondary: #c5c9dc;
+  --color-text-muted: #969bb3;
+  --color-text-inverse: #090a12;
 
   /* Borders */
-  --color-border-color: #291810;
-  --color-border-focus: #ea4c23;
-  --color-border-input: #291810;
+  --color-border-color: #292e46;
+  --color-border-focus: #818cf8;
+  --color-border-input: #343a55;
 
-  /* Primary stays vermilion in dark mode */
-  --color-primary: #ea4c23;
-  --color-primary-hover: #d13b15;
-  --color-primary-light: #291810;
-  --color-primary-muted: #4d2f1c;
+  /* Primary - Indigo */
+  /* --color-primary: #818cf8; */
+  --color-primary-hover: #6366f1;
+  --color-primary-light: #1c2040;
+  --color-primary-muted: #30366a;
+  --color-primary-gradient: linear-gradient(90deg, #818cf8 0%, #6366f1 100%);
+
+  /* Secondary / Accent Surfaces */
+  --color-dark-accent: #080a14;
+  --color-dark-accent-hover: #1a1e30;
+  --color-dark-accent-light: #252a42;
 
   /* Success */
   --color-success: #4ade80;
@@ -194,10 +217,11 @@
   --color-danger-border: #5c2a28;
 
   /* Info */
-  --color-info: #22d3ee;
-  --color-info-bg: #12282d;
-  --color-info-border: #1d4650;
+  --color-info: #38bdf8;
+  --color-info-bg: #122338;
+  --color-info-border: #1e4566;
 
+  /* Charts */
   --chart-primary: var(--color-primary);
   --chart-grid: var(--color-border-color);
   --chart-axis: var(--color-text-muted);
@@ -205,11 +229,54 @@
   --chart-tooltip-border: var(--color-border-color);
   --chart-tooltip-text: var(--color-text-main);
   --chart-hover: var(--color-bg-muted);
+  --chart-secondary: var(--color-bg-inverse);
 
-  /* Shadows */
+  /* Shadows - Neutral, concrete depth */
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 35%);
-  --shadow-md: 0 2px 4px rgb(0 0 0 / 35%), 0 6px 12px rgb(0 0 0 / 25%);
-  --shadow-lg: 0 4px 8px rgb(0 0 0 / 35%), 0 12px 24px rgb(0 0 0 / 30%);
+  --shadow-md: 0 2px 4px rgb(0 0 0 / 35%),
+    0 6px 12px rgb(0 0 0 / 25%);
+  --shadow-lg: 0 4px 8px rgb(0 0 0 / 35%),
+    0 12px 24px rgb(0 0 0 / 30%);
+
+  /* Dark surface aliases */
+  --surface-default: #111421;
+  --surface-muted: #0c0e19;
+  --surface-elevated: #141827;
+  --surface-raised: #1a1e30;
+  --surface-border: #292e46;
+
+  /* Text aliases */
+  --text-default: #f4f5ff;
+  --text-secondary: #c5c9dc;
+  --text-muted: #969bb3;
+  --text-inverse: #090a12;
+
+  /* Border aliases */
+  --border-default: #292e46;
+  --border-focused: #818cf8;
+
+  /* Primary aliases */
+  --primary-default: #818cf8;
+  --primary-hover: #6366f1;
+  --primary-light: #1c2040;
+  --primary-muted: #30366a;
+
+  /* Status aliases */
+  --success-default: #4ade80;
+  --success-bg: #14271a;
+  --success-muted: #1f4a2c;
+
+  --warning-default: #fbbf24;
+  --warning-bg: #30250e;
+  --warning-muted: #5c4614;
+
+  --danger-default: #f87171;
+  --danger-bg: #301817;
+  --danger-muted: #5c2a28;
+
+  --info-default: #38bdf8;
+  --info-bg: #122338;
+  --info-muted: #1e4566;
 }
 
 /* =========================================================
@@ -639,7 +706,7 @@ select.input-field {
 }
 
 .dwbi-table th {
-  @apply bg-text-main text-xs font-semibold uppercase tracking-wide text-text-inverse;
+  @apply bg-primary text-xs font-semibold uppercase tracking-wide text-text-inverse;
 }
 
 .dwbi-table td,
@@ -656,7 +723,7 @@ select.input-field {
 }
 
 .dwbi-table tbody tr:nth-child(even) {
-  @apply bg-bg-muted;
+  @apply bg-primary-light;
 }
 
 /* =========================================================

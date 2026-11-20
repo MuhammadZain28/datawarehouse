@@ -1,7 +1,7 @@
 ﻿// components/layout/Header.tsx
 import { useEffect, useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
-import { Search, Bell, Info, ChevronDown, User, LogOut, School } from "lucide-react";
+import { Bell, ChevronDown, User, LogOut, School, StarsIcon } from "lucide-react";
 
 interface HeaderProps {
   admin?: { username: string; email?: string } | null;
@@ -41,7 +41,7 @@ export default function Header({ admin, onLogout }: HeaderProps) {
   }, [menuOpen]);
 
   return (
-    <header className="sticky top-0 z-40 w-full px-3 py-3.5 flex items-center justify-between">
+    <header className="sticky top-0 z-40 w-full px-3 py-3.5 flex items-center justify-between bg-linear-to-b from-bg-main from-40% to-100% to-transparent">
       {/* Left: Brand & Navigation */}
       <div className="flex items-center space-x-8 min-w-0">
         <NavLink to="/" className="flex items-center space-x-2.5 bg-bg-card shrink-0 rounded-full p-1 shadow-md">
@@ -49,7 +49,7 @@ export default function Header({ admin, onLogout }: HeaderProps) {
             <School className="w-4 h-4" />
           </div>
           <span className="font-semibold text-md text-text-main tracking-tight mr-3">
-            DWBI
+            Data Warehouse BI
           </span>
         </NavLink>
 
@@ -75,17 +75,16 @@ export default function Header({ admin, onLogout }: HeaderProps) {
 
       {/* Right: Actions & User */}
       <div className="flex items-center space-x-3">
-        <button type="button" aria-label="Search" title="Search" className={iconBtn}>
-          <Search className="w-4 h-4" />
-        </button>
-
         <NavLink to="/alerts" aria-label="Alerts" title="Alerts" className={iconBtn}>
           <Bell className="w-4 h-4" />
         </NavLink>
 
-        <button type="button" aria-label="Information" title="Information" className={iconBtn}>
-          <Info className="w-4 h-4" />
-        </button>
+        <NavLink to="/ask-data" aria-label="Information" title="Information" className="bg-bg-card py-1 pl-1 pr-3 shadow-md rounded-full flex gap-2 items-center font-bold">
+          <div className="bg-primary rounded-full w-8 h-8 text-text-inverse flex items-center justify-center">
+            <StarsIcon className="w-4 h-4" />
+          </div>
+          Ask The Data
+        </NavLink>
 
         {/* User pill + menu */}
         <div className="relative" ref={menuRef}>
@@ -94,7 +93,7 @@ export default function Header({ admin, onLogout }: HeaderProps) {
             onClick={() => setMenuOpen((o) => !o)}
             aria-haspopup="menu"
             aria-expanded={menuOpen}
-            className="flex items-center space-x-3 pl-2 py-1 pr-3 rounded-full border border-border-color bg-bg-card shadow-sm hover:border-border-focus transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
+            className="flex items-center space-x-3 pl-2 py-1 pr-3 rounded-full shadow-md bg-bg-card hover:border-border-focus transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
           >
             <div className="w-8 h-8 rounded-full bg-bg-muted flex items-center justify-center text-text-muted">
               <User className="w-4 h-4" />

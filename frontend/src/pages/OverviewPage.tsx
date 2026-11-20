@@ -3,7 +3,6 @@ import {
   Users,
   CalendarCheck,
   GraduationCap,
-  DollarSign,
   ShieldCheck,
 } from "lucide-react";
 import {
@@ -22,14 +21,14 @@ import {
 import { ExecutiveOverview } from "../types";
 import { api } from "../api/client";
 import { useDashboardFilters } from "../context/DashboardFilterContext";
-import { Filter } from "../components/Filters";
+import { PageFilterBar } from "../components/Filters";
 
 const COLORS = [
   "var(--chart-primary)",
   "var(--chart-amber)",
-  "var(--chart-teal)",
-  "var(--chart-violet)",
   "var(--chart-sky)",
+  "var(--chart-rose)",
+  "var(--chart-emerald)",
 ];
 
 export const executiveOverview: ExecutiveOverview = {
@@ -136,7 +135,7 @@ export const OverviewPage: React.FC = () => {
   const financialData = [
     { category: "Invoiced", amount: Number(data.finance.total_invoiced) },
     { category: "Collected", amount: Number(data.finance.total_collected) },
-    { category: "Outstanding", amount: Number(data.finance.total_outstanding) },
+    { category: "Overdue", amount: Number(data.finance.total_outstanding) },
   ];
 
   const coloredData = studentStatusData.map((d, i) => ({
@@ -172,14 +171,19 @@ export const OverviewPage: React.FC = () => {
 
   return (
     <>
-      <div className="flex flex-wrap justify-between items-center gap-4 mb-4">
-        <h1 className="text-2xl font-bold">Welcome to the Admin Dashboard</h1>
-          <div className="flex gap-2">
-            <Filter filterKey="date_from" />
-            <Filter filterKey="date_to" />
-          </div>
-      </div>
-      <div className="grid grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 gap-4 mb-4">
+        <div>
+          <h1 className="text-2xl font-bold">Executive Overview Dashboard</h1>
+          <p className="text-xs text-text-muted">High-level institutional KPIs, academic results, and financial trends.</p>
+        </div>
+
+        <PageFilterBar
+          title="Executive Overview Filters"
+          description="Filter all high-level KPI summary cards and distribution charts across this dashboard."
+          showDateRange={true}
+          />
+        </div>
+      <div className="grid grid-cols-3 gap-4">
 
         {/* Student Status Distribution */}
         <div className="bg-bg-card rounded-lg p-4 shadow-md">
@@ -187,8 +191,8 @@ export const OverviewPage: React.FC = () => {
           <div className="flex justify-between items-center text-xs mb-2">
             <div className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-primary"></span><span>Active</span></div>
             <div className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-(--chart-amber)"></span><span>Graduated</span></div>
-            <div className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-(--chart-teal)"></span><span>Inactive</span></div>
-            <div className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-(--chart-violet)"></span><span>Withdrawn</span></div>
+            <div className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-(--chart-sky)"></span><span>Inactive</span></div>
+            <div className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-(--chart-rose)"></span><span>Withdrawn</span></div>
           </div>
           <div className="w-full h-65 bg-primary-light rounded-md p-2">
             {studentStatusData.length > 0 ? (
@@ -227,7 +231,7 @@ export const OverviewPage: React.FC = () => {
         </div>
 
         {/* KPI Cards Grid */}
-        <div className="bg-bg-card rounded-lg p-4 shadow-md grid grid-cols-2 gap-4">
+        <div className="bg-bg-card rounded-lg p-4 shadow-md grid grid-cols-2 gap-2">
           {/* 1. Student Population */}
           <div className="bg-linear-to-br from-primary/80 to-primary rounded-md p-4 flex flex-col items-start justify-between shadow-sm">
             <div className="flex justify-between w-full">
@@ -251,7 +255,7 @@ export const OverviewPage: React.FC = () => {
                 <CalendarCheck size={24} />
               </div>
             </div>
-            <span className={`text-2xl font-bold ${Number(data.attendance.overall_attendance_rate) >= 75 ? "text-(--chart-teal)" : "text-primary"}`}>
+            <span className={`text-2xl font-bold ${Number(data.attendance.overall_attendance_rate) >= 75 ? "text-(--chart-secondary)" : "text-primary"}`}>
               {data.attendance.overall_attendance_rate}%
             </span>
             <span className="text-xs text-text-muted">
@@ -268,9 +272,9 @@ export const OverviewPage: React.FC = () => {
                 <GraduationCap size={24} />
               </div>
             </div>
-            <span className="text-2xl font-bold">{data.academics.overall_pass_rate}%</span>
+            <span className="text-2xl font-bold">{data.academics.overall_pass_rate.toFixed(2)}%</span>
             <span className="text-xs text-text-muted">
-              Avg Score: {data.academics.avg_score}% ({data.academics.results_count} exams)
+              Avg Score: {data.academics.avg_score.toFixed(2)}%
             </span>
           </div>
 
@@ -280,12 +284,12 @@ export const OverviewPage: React.FC = () => {
               <span className="text-nowrap text-xs">Collected Fees</span>
 
               <div className="w-4 h-4">
-                <DollarSign size={24} />
+                <span>Rs</span>
               </div>
             </div>
-            <span className="text-2xl font-bold">${Number(data.finance.total_collected).toLocaleString()}</span>
+            <span className="text-2xl font-bold">{Number(data.finance.total_collected).toLocaleString()}</span>
             <span className="text-xs text-text-muted">
-              Outstanding: ${Number(data.finance.total_outstanding).toLocaleString()}
+              Overdue: Rs. {Number(data.finance.total_outstanding).toLocaleString()}
             </span>
           </div>
         </div>
@@ -346,7 +350,7 @@ export const OverviewPage: React.FC = () => {
           <div className="flex gap-2 text-xs">
             <span>Invoiced: {data.finance.total_invoiced}</span>
             <span>Collected: {data.finance.total_collected}</span>
-            <span>Outstanding:  {data.finance.total_outstanding}</span>
+            <span>Overdue:  {data.finance.total_outstanding}</span>
           </div>
         </div>
       </div>
@@ -371,12 +375,14 @@ export const OverviewPage: React.FC = () => {
           </div>
 
           {/* Loading Progress */}
-          <div className="flex flex-col gap-4 bg-bg-muted rounded-md p-3">
+          <div className="flex flex-col gap-4 bg-primary rounded-md p-3">
 
-            <div>Total Staged Records : <strong>{data.data_quality.total_staged}</strong></div>
+            <div className="text-xs text-text-inverse">
+              Total Staged Records : <strong>{data.data_quality.total_staged}</strong>
+            </div>
             <div className="w-full h-6 flex overflow-hidden rounded-full bg-bg-muted">
               <div
-                className="h-full bg-(--chart-teal) rounded-l-full"
+                className="h-full bg-(--chart-secondary) rounded-l-full"
                 style={{
                   width: `${(chartData[0].loaded / total) * 100}%`,
                 }}
@@ -398,9 +404,9 @@ export const OverviewPage: React.FC = () => {
             </div>
 
 
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-text-muted mb-4">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-text-inverse mb-4">
               <span className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-(--chart-teal)" />
+                <span className="w-2 h-2 rounded-full bg-(--chart-secondary)" />
                 Loaded: <strong>{chartData[0].loaded}</strong>
               </span>
               <span className="flex items-center gap-1.5">
@@ -414,7 +420,7 @@ export const OverviewPage: React.FC = () => {
             </div>
           </div>
           {/* Quality Indicators */}
-          <div className="grid grid-cols-3 gap-3 p-2 bg-bg-muted rounded-md text-text-main text-xs">
+          <div className="grid grid-cols-2 gap-3 p-2 bg-bg-muted rounded-md text-text-main text-xs">
             <div>
               <div className="text-xs">Unresolved Errors</div>
               <div className="font-bold text-lg">{data.data_quality.unresolved_errors}</div>
@@ -422,15 +428,6 @@ export const OverviewPage: React.FC = () => {
             <div>
               <div className="text-xs">Failed ETL Runs</div>
               <div className="font-bold text-lg">{data.data_quality.failed_etl_runs}</div>
-            </div>
-            <div>
-              <div className="text-xs">Pending Records</div>
-              <div className="font-bold text-lg">
-                {data.data_quality.total_staged -
-                  (data.data_quality.total_loaded +
-                    data.data_quality.total_duplicates +
-                    data.data_quality.total_rejected + data.data_quality.unresolved_errors + data.data_quality.failed_etl_runs)}
-              </div>
             </div>
           </div>
         </div>

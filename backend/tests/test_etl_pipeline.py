@@ -128,7 +128,7 @@ def test_pipeline_academic_years_xlsx():
         # 3. Approve & Load
         load_res = pipeline.approve_and_load(import_file_id=import_file_id, run_id=run_id)
         assert load_res["success"] is True
-        assert load_res["metrics"]["records_inserted"] == 1
+        assert load_res["metrics"]["loaded_count"] == 1
         assert load_res["metrics"]["records_rejected"] == 2
         assert load_res["metrics"]["is_reconciled"] is True
 

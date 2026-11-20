@@ -4,7 +4,7 @@ import { Routes, Route, Outlet, Navigate } from "react-router-dom";
 import { api } from "./api/client";
 import { useTheme } from "./context/ThemeContext";
 
-import { LoginPage } from "./components/LoginModal";
+import { LoginPage } from "./components/Login";
 import Header from "./components/layout/Header";
 import Sidebar from "./components/layout/Sidebar";
 
@@ -84,17 +84,15 @@ function Layout() {
   return (
     <div className="min-h-screen bg-bg-main">
       <Header admin={admin} onLogout={handleLogout} />
-      <div className="flex h-[calc(100vh-64px)] overflow-hidden">
       <Sidebar
         admin={admin}
         onLogout={handleLogout}
         resolvedTheme={resolvedTheme}
         toggleTheme={toggleTheme}
       />
-      <main className="flex-1 overflow-x-hidden p-6">
+      <main className="w-[calc(100vw - 68px)] ml-17 px-3 py-5">
         <Outlet />
       </main>
-      </div>
     </div>
   );
 }

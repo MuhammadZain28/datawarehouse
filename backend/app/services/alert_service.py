@@ -58,7 +58,7 @@ class AlertService:
                 if alert:
                     new_alerts.append(alert)
 
-        # 2. HIGH_OUTSTANDING: Outstanding balance > threshold
+        # 2. HIGH_OUTSTANDING: Overdue balance > threshold
         elif code == "HIGH_OUTSTANDING":
             rows = self.db.execute(text("""
                 SELECT department_name, class_name, sum(total_outstanding) as outstanding
