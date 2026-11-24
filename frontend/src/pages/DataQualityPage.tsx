@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { Check, CheckCircle, Pencil, X } from "lucide-react";
+import { Check, CheckCircle, CircleAlert, Pencil, ShieldCheck, X } from "lucide-react";
 import { api } from "../api/client";
 import { Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { useDashboardFilters } from "../context/DashboardFilterContext";
 import { PageFilterBar, SectionFilterBar, InlineSelect, InlineSearch } from "../components/Filters";
 import { Pagination } from "../components/common/Pagination";
+import { ChartLegend } from "../components/common/ChartLegend";
 
 const QUALITY_COLORS = ["var(--chart-secondary)", "var(--color-primary)"];
 
@@ -164,6 +165,18 @@ export const DataQualityPage: React.FC = () => {
     return filteredRejections.slice(start, start + PAGE_SIZE);
   }, [filteredRejections, rejectionPage]);
 
+  const qualityKpis = useMemo(() => {
+    const resolved = qualityStatus.find((item) => item.name === "Resolved")?.value || 0;
+    const pending = qualityStatus.find((item) => item.name === "Pending")?.value || 0;
+    const total = resolved + pending;
+    return {
+      total,
+      resolved,
+      pending,
+      health: total ? (resolved / total) * 100 : 100,
+    };
+  }, [qualityStatus]);
+
   return (
     <div className="flex flex-col gap-6">
       {/* 1. Global Page-Level Filter Bar */}
@@ -176,36 +189,70 @@ export const DataQualityPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Quality Issues by Status (Pie Chart) */}
         {qualityStatus.length > 0 && (
-          <div className="card p-5">
-            <h3 className="font-bold mb-4">Quality Issues by Status</h3>
-            <div className="flex justify-between items-center text-xs mb-2">
-              <div className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-(--chart-secondary)"></span><span>Resolved</span></div>
-              <div className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-primary"></span><span>Pending</span></div>
+          <>
+          
+            <div className="grid grid-cols-2 gap-3 col-span-2 bg-bg-card p-5 shadow-md rounded-lg">
+              <div className="bg-linear-to-br from-primary/80 to-primary rounded-md p-4 flex flex-col justify-between">
+                <div className="flex justify-between w-full"><span className="text-xs text-text-inverse">Health Score</span><ShieldCheck size={20} className="text-text-inverse" /></div>
+                <span className="text-2xl font-bold text-text-inverse">{qualityKpis.health.toFixed(1)}%</span>
+                <span className="text-xs text-text-inverse">{qualityKpis.resolved} resolved</span>
+              </div>
+              <div className="bg-bg-muted rounded-md p-4 flex flex-col justify-between">
+                <div className="flex justify-between w-full"><span className="text-xs">Total Issues</span><CircleAlert size={20} /></div>
+                <span className="text-2xl font-bold">{qualityKpis.total.toLocaleString()}</span>
+                <span className="text-xs text-text-muted">Rule violations</span>
+              </div>
+              <div className="bg-bg-muted rounded-md p-4 flex flex-col justify-between">
+                <div className="flex justify-between w-full"><span className="text-xs">Resolved</span><CheckCircle size={20} /></div>
+                <span className="text-2xl font-bold text-success">{qualityKpis.resolved.toLocaleString()}</span>
+                <span className="text-xs text-text-muted">Cleared records</span>
+              </div>
+              <div className="bg-bg-muted rounded-md p-4 flex flex-col justify-between">
+                <div className="flex justify-between w-full"><span className="text-xs">Pending</span><CircleAlert size={20} /></div>
+                <span className="text-2xl font-bold text-danger">{qualityKpis.pending.toLocaleString()}</span>
+                <span className="text-xs text-text-muted">Needs attention</span>
+              </div>
             </div>
-            <div className="analytics-chart">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={qualityStatus}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={55}
-                    outerRadius={85}
-                    paddingAngle={4}
-                    cornerRadius={8}
-                    dataKey="value"
-                    stroke="none"
-                    label={true}
-                  />
-                  <Tooltip contentStyle={{ backgroundColor: "var(--chart-tooltip-bg)", border: "1px solid var(--chart-tooltip-border)", borderRadius: "10px", color: "var(--chart-tooltip-text)" }} />
-                </PieChart>
-              </ResponsiveContainer>
+            <div className="card p-5">
+              <h3 className="font-bold mb-4">Quality Issues by Status</h3>
+              <p className="text-xs text-text-muted mb-2">Pie chart — Indigo represents Pending violations and Charcoal represents Resolved violations.</p>
+              <div className="flex justify-between items-center text-xs mb-2">
+                <div className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-(--chart-secondary)"></span><span>Resolved</span></div>
+                <div className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-primary"></span><span>Pending</span></div>
+              </div>
+              <div className="analytics-chart">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={qualityStatus}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={55}
+                      outerRadius={85}
+                      paddingAngle={4}
+                      cornerRadius={8}
+                      nameKey="name"
+                      dataKey="value"
+                      stroke="none"
+                      label={true}
+                    />
+                    <Tooltip contentStyle={{ backgroundColor: "var(--chart-tooltip-bg)", border: "1px solid var(--chart-tooltip-border)", borderRadius: "10px", color: "var(--chart-tooltip-text)" }} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <ChartLegend
+                className="mt-2"
+                items={[
+                  { label: "Charcoal: Resolved violations", color: "var(--chart-secondary)" },
+                  { label: "Indigo: Pending violations", color: "var(--color-primary)" },
+                ]}
+              />
             </div>
-          </div>
+          </>
         )}
 
         {/* Rule Violations Frequency Table */}
-        <div className={`card p-5 ${qualityStatus.length > 0 ? "lg:col-span-2" : "col-span-3"}`}>
+        <div className={`card p-5 col-span-3`}>
           <h3 className="font-bold mb-1">Data Quality Rule Violations Summary</h3>
           <p className="text-text-muted text-xs mb-3">Audited business rule violations across historical ETL batches.</p>
 

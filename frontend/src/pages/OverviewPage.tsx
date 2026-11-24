@@ -22,6 +22,7 @@ import { ExecutiveOverview } from "../types";
 import { api } from "../api/client";
 import { useDashboardFilters } from "../context/DashboardFilterContext";
 import { PageFilterBar } from "../components/Filters";
+import { ChartLegend } from "../components/common/ChartLegend";
 
 const COLORS = [
   "var(--chart-primary)",
@@ -188,12 +189,18 @@ export const OverviewPage: React.FC = () => {
         {/* Student Status Distribution */}
         <div className="bg-bg-card rounded-lg p-4 shadow-md">
           <h3 className="font-bold mb-4">Student Status Distribution</h3>
-          <div className="flex justify-between items-center text-xs mb-2">
-            <div className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-primary"></span><span>Active</span></div>
-            <div className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-(--chart-amber)"></span><span>Graduated</span></div>
-            <div className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-(--chart-sky)"></span><span>Inactive</span></div>
-            <div className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-(--chart-rose)"></span><span>Withdrawn</span></div>
-          </div>
+          <p className="text-xs text-text-muted mb-2">
+            Pie chart — student statuses are shown by color: active, graduated, inactive, and withdrawn.
+          </p>
+          <ChartLegend
+            className="mb-2"
+            items={[
+              { label: "Indigo: Active", color: "var(--chart-primary)" },
+              { label: "Amber: Graduated", color: "var(--chart-amber)" },
+              { label: "Sky: Inactive", color: "var(--chart-sky)" },
+              { label: "Rose: Withdrawn", color: "var(--chart-rose)" },
+            ]}
+          />
           <div className="w-full h-65 bg-primary-light rounded-md p-2">
             {studentStatusData.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
@@ -206,6 +213,7 @@ export const OverviewPage: React.FC = () => {
                     outerRadius={85}
                     paddingAngle={4}
                     cornerRadius={8}
+                    nameKey="name"
                     dataKey="value"
                     stroke="none"
                     label={true}
@@ -295,7 +303,10 @@ export const OverviewPage: React.FC = () => {
         </div>
 
         <div className="bg-bg-card rounded-lg p-4 shadow-md">
-          <h3 className="font-bold mb-4">Total Fee Collections</h3>
+          <h3 className="font-bold">Total Fee Collections</h3>
+          <p className="text-xs text-text-muted mb-4">
+            Bar chart — compares total invoiced, collected, and outstanding values in Rs.
+          </p>
           <div className="w-full h-65 bg-primary-light rounded-md p-2">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
@@ -352,6 +363,10 @@ export const OverviewPage: React.FC = () => {
             <span>Collected: {data.finance.total_collected}</span>
             <span>Overdue:  {data.finance.total_outstanding}</span>
           </div>
+          <ChartLegend
+            className="mt-2"
+            items={[{ label: "Indigo: Financial amount", color: "var(--chart-primary)" }]}
+          />
         </div>
       </div>
 
@@ -375,14 +390,14 @@ export const OverviewPage: React.FC = () => {
           </div>
 
           {/* Loading Progress */}
-          <div className="flex flex-col gap-4 bg-primary rounded-md p-3">
+          <div className="flex flex-col gap-4 rounded-md p-3 bg-bg-muted">
 
-            <div className="text-xs text-text-inverse">
+            <div className="text-xs">
               Total Staged Records : <strong>{data.data_quality.total_staged}</strong>
             </div>
             <div className="w-full h-6 flex overflow-hidden rounded-full bg-bg-muted">
               <div
-                className="h-full bg-(--chart-secondary) rounded-l-full"
+                className="h-full bg-(--chart-primary) rounded-l-full"
                 style={{
                   width: `${(chartData[0].loaded / total) * 100}%`,
                 }}
@@ -404,9 +419,9 @@ export const OverviewPage: React.FC = () => {
             </div>
 
 
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-text-inverse mb-4">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs mb-4">
               <span className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-(--chart-secondary)" />
+                <span className="w-2 h-2 rounded-full bg-(--chart-primary)" />
                 Loaded: <strong>{chartData[0].loaded}</strong>
               </span>
               <span className="flex items-center gap-1.5">
@@ -433,7 +448,10 @@ export const OverviewPage: React.FC = () => {
         </div>
 
         <div className="bg-bg-card rounded-lg p-4 shadow-md col-span-2">
-          <h3 className="font-bold mb-4">Monthly Fee Collections</h3>
+          <h3 className="font-bold">Monthly Fee Collections</h3>
+          <p className="text-xs text-text-muted mb-4">
+            Line chart — compares collected fees month by month (month vs. Rs. collected).
+          </p>
           <div className="w-full h-65 bg-primary-light rounded-md p-2">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart

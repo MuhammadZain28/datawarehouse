@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { api } from "../api/client";
 import { useDashboardFilters } from "../context/DashboardFilterContext";
+import { CircleDollarSign, Landmark, ReceiptText, TriangleAlert } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -16,6 +17,7 @@ import {
 } from "recharts";
 import { PageFilterBar, SectionFilterBar, InlineSelect, InlineSearch } from "../components/Filters";
 import { Pagination } from "../components/common/Pagination";
+import { ChartLegend } from "../components/common/ChartLegend";
 
 const PIE_COLORS = {
   "Cash": "var(--chart-primary)",
@@ -105,8 +107,8 @@ export const FinancePage: React.FC = () => {
   const monthlyData = useMemo(() => {
     const filteredSource = monthlyChartMethod
       ? finance.monthly_collections.filter(
-          (r) => String(r.payment_method).toLowerCase() === monthlyChartMethod.toLowerCase()
-        )
+        (r) => String(r.payment_method).toLowerCase() === monthlyChartMethod.toLowerCase()
+      )
       : finance.monthly_collections;
 
     const aggregated = filteredSource.reduce<Record<string, { month: string; collected: number }>>((result, row) => {
@@ -139,6 +141,23 @@ export const FinancePage: React.FC = () => {
       }, {})
     ).map(([, entry]) => entry);
   }, [finance.monthly_collections]);
+
+  const financeKpis = useMemo(() => {
+    const summary = finance.summary.reduce(
+      (totals, row) => {
+        totals.invoiced += Number(row.total_invoiced) || 0;
+        totals.collected += Number(row.total_collected) || 0;
+        totals.outstanding += Number(row.total_outstanding) || 0;
+        totals.overdue += Number(row.overdue_invoices) || 0;
+        return totals;
+      },
+      { invoiced: 0, collected: 0, outstanding: 0, overdue: 0 }
+    );
+    return {
+      ...summary,
+      collectionRate: summary.invoiced ? (summary.collected / summary.invoiced) * 100 : 0,
+    };
+  }, [finance.summary]);
 
   // 4. Filtered & Paginated Fee Summary Table Data
   const filteredSummary = useMemo(() => {
@@ -201,53 +220,92 @@ export const FinancePage: React.FC = () => {
 
       {/* 2. Visual Charts with Chart Filters */}
       {finance.summary.length > 0 && (
-        <div className="card p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <h3 className="font-bold">Invoiced vs Collected</h3>
-            <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                CHART FILTER
-              </span>
-              <select
-                value={invoiceBarMetric}
-                onChange={(e) => setInvoiceBarMetric(e.target.value as any)}
-                className="h-7 text-xs rounded border border-border-color bg-bg-card px-2 text-text-main focus:outline-none"
-              >
-                <option value="both">Invoiced & Collected</option>
-                <option value="invoiced">Invoiced Only</option>
-                <option value="collected">Collected Only</option>
-              </select>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+
+          <div className="grid grid-cols-2 gap-3 p-4 bg-bg-card rounded-md shadow-md">
+            <div className="bg-linear-to-br from-primary/80 to-primary rounded-md p-4 flex flex-col justify-between">
+              <div className="flex justify-between w-full"><span className="text-xs text-text-inverse">Collected</span><CircleDollarSign size={20} className="text-text-inverse" /></div>
+              <span className="text-2xl font-bold text-text-inverse">${financeKpis.collected.toLocaleString()}</span>
+              <span className="text-xs text-text-inverse">{financeKpis.collectionRate.toFixed(1)}% collection</span>
+            </div>
+            <div className="bg-bg-muted rounded-md p-4 flex flex-col justify-between">
+              <div className="flex justify-between w-full"><span className="text-xs">Invoiced</span><ReceiptText size={20} /></div>
+              <span className="text-2xl font-bold">${financeKpis.invoiced.toLocaleString()}</span>
+              <span className="text-xs text-text-muted">Total billing</span>
+            </div>
+            <div className="bg-bg-muted rounded-md p-4 flex flex-col justify-between">
+              <div className="flex justify-between w-full"><span className="text-xs">Outstanding</span><Landmark size={20} /></div>
+              <span className="text-2xl font-bold">${financeKpis.outstanding.toLocaleString()}</span>
+              <span className="text-xs text-text-muted">Open balance</span>
+            </div>
+            <div className="bg-bg-muted rounded-md p-4 flex flex-col justify-between">
+              <div className="flex justify-between w-full"><span className="text-xs">Overdue</span><TriangleAlert size={20} /></div>
+              <span className="text-2xl font-bold text-danger">{financeKpis.overdue.toLocaleString()}</span>
+              <span className="text-xs text-text-muted">Overdue invoices</span>
             </div>
           </div>
-          <div className="analytics-chart">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
-                <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="3 3" />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 11 }} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 11 }} tickFormatter={(value) => `$${Number(value).toLocaleString()}`} />
-                <Tooltip
-                  cursor={{ fill: "var(--chart-hover)", opacity: 0.25 }}
-                  contentStyle={{ backgroundColor: "var(--chart-tooltip-bg)", border: "1px solid var(--chart-tooltip-border)", borderRadius: "10px", color: "var(--chart-tooltip-text)" }}
-                  formatter={(value: any, name: any) => [`$${Number(value ?? 0).toLocaleString()}`, name]}
-                />
-                {(invoiceBarMetric === "both" || invoiceBarMetric === "invoiced") && (
-                  <Bar dataKey="invoiced" name="Invoiced" fill="var(--chart-primary)" radius={[5, 5, 0, 0]} />
-                )}
-                {(invoiceBarMetric === "both" || invoiceBarMetric === "collected") && (
-                  <Bar dataKey="collected" name="Collected" fill="var(--chart-secondary)" radius={[5, 5, 0, 0]} />
-                )}
-              </BarChart>
-            </ResponsiveContainer>
+          <div className="card p-5 lg:col-span-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 className="font-bold">Invoiced vs Collected</h3>
+              <p className="w-full text-xs text-text-muted">Bar chart — compares invoiced amount with collected amount by department, class, or academic year.</p>
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                  CHART FILTER
+                </span>
+                <select
+                  value={invoiceBarMetric}
+                  onChange={(e) => setInvoiceBarMetric(e.target.value as any)}
+                  className="h-7 text-xs rounded border border-border-color bg-bg-card px-2 text-text-main focus:outline-none"
+                >
+                  <option value="both">Invoiced & Collected</option>
+                  <option value="invoiced">Invoiced Only</option>
+                  <option value="collected">Collected Only</option>
+                </select>
+              </div>
+            </div>
+            <div className="analytics-chart">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chartData} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
+                  <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="3 3" />
+                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 11 }} />
+                  <YAxis axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 11 }} tickFormatter={(value) => `$${Number(value).toLocaleString()}`} />
+                  <Tooltip
+                    cursor={{ fill: "var(--chart-hover)", opacity: 0.25 }}
+                    contentStyle={{ backgroundColor: "var(--chart-tooltip-bg)", border: "1px solid var(--chart-tooltip-border)", borderRadius: "10px", color: "var(--chart-tooltip-text)" }}
+                    formatter={(value: any, name: any) => [`$${Number(value ?? 0).toLocaleString()}`, name]}
+                  />
+                  {(invoiceBarMetric === "both" || invoiceBarMetric === "invoiced") && (
+                    <Bar dataKey="invoiced" name="Invoiced" fill="var(--chart-primary)" radius={[5, 5, 0, 0]} />
+                  )}
+                  {(invoiceBarMetric === "both" || invoiceBarMetric === "collected") && (
+                    <Bar dataKey="collected" name="Collected" fill="var(--chart-secondary)" radius={[5, 5, 0, 0]} />
+                  )}
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            <ChartLegend
+              className="mt-2"
+              items={[
+                ...(invoiceBarMetric === "both" || invoiceBarMetric === "invoiced"
+                  ? [{ label: "Indigo: Invoiced amount", color: "var(--chart-primary)" }]
+                  : []),
+                ...(invoiceBarMetric === "both" || invoiceBarMetric === "collected"
+                  ? [{ label: "Charcoal: Collected amount", color: "var(--chart-secondary)" }]
+                  : []),
+              ]}
+            />
           </div>
+
         </div>
       )}
 
       {finance.monthly_collections.length > 0 && (
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+        <div className="grid gap-6 grid-cols-3">
           {/* Monthly Trend Chart */}
-          <div className="card p-5">
+          <div className="card p-5 col-span-2">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h3 className="font-bold">Monthly Collection Trend</h3>
+              <p className="w-full text-xs text-text-muted">Line chart — compares monthly collected fees (month vs. Rs. collected).</p>
               <div className="flex items-center gap-1.5">
                 <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400">
                   CHART FILTER
@@ -281,11 +339,16 @@ export const FinancePage: React.FC = () => {
                 </LineChart>
               </ResponsiveContainer>
             </div>
+            <ChartLegend
+              className="mt-2"
+              items={[{ label: "Indigo: Monthly collected amount", color: "var(--chart-primary)" }]}
+            />
           </div>
 
           {/* Collections by Payment Method */}
           <div className="card p-5">
             <h3 className="font-bold mb-4">Collections by Payment Method</h3>
+            <p className="text-xs text-text-muted mb-3">Pie chart — Indigo is Cash, Charcoal is Online/Bank/Card, and Amber is Unknown.</p>
             <div className="analytics-chart">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
@@ -297,6 +360,7 @@ export const FinancePage: React.FC = () => {
                     outerRadius={85}
                     paddingAngle={4}
                     cornerRadius={8}
+                    nameKey="name"
                     dataKey="value"
                     stroke="none"
                     label={true}
@@ -316,6 +380,14 @@ export const FinancePage: React.FC = () => {
                 </PieChart>
               </ResponsiveContainer>
             </div>
+            <ChartLegend
+              className="mt-2"
+              items={[
+                { label: "Indigo: Cash", color: "var(--chart-primary)" },
+                { label: "Charcoal: Online / bank / card", color: "var(--chart-secondary)" },
+                { label: "Amber: Unknown method", color: "var(--chart-amber)" },
+              ]}
+            />
           </div>
         </div>
       )}

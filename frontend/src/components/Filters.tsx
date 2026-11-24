@@ -1,5 +1,5 @@
 import React from "react";
-import { Filter as FilterIcon, X, SlidersHorizontal } from "lucide-react";
+import { Filter as FilterIcon, X } from "lucide-react";
 import { DashboardFilterField, DashboardFilters } from "../types";
 import { useDashboardFilters } from "../context/DashboardFilterContext";
 
@@ -25,8 +25,6 @@ type PageFilterBarProps = {
 };
 
 export const PageFilterBar: React.FC<PageFilterBarProps> = ({
-  title = "Page Filters",
-  description = "These filters update all charts, KPI metrics, and tables across this page.",
   availableYears = [],
   availableDepts = [],
   showDateRange = false,
@@ -61,7 +59,7 @@ export const PageFilterBar: React.FC<PageFilterBarProps> = ({
                 // Apply immediately for page-level dropdown
                 setTimeout(() => applyFilters(), 0);
               }}
-              className="h-9 w-full rounded-sm border shadow-md bg-bg-card px-2.5 text-xs text-text-main focus:border-border-focus focus:outline-none"
+              className="h-9 w-full rounded-sm shadow-md bg-bg-card px-2.5 text-xs text-text-main focus:border-border-focus focus:outline-none"
             >
               <option value="">All Academic Years</option>
               {availableYears.map((yr) => (

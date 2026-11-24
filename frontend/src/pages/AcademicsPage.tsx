@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { api } from "../api/client";
 import { useDashboardFilters } from "../context/DashboardFilterContext";
-import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CheckCircle2, GraduationCap, Target, XCircle } from "lucide-react";
 import { PageFilterBar, SectionFilterBar, InlineSelect, InlineSearch } from "../components/Filters";
 import { Pagination } from "../components/common/Pagination";
+import { ChartLegend } from "../components/common/ChartLegend";
 
 export const AcademicsPage: React.FC = () => {
   const [data, setData] = useState<any[]>([]);
@@ -97,6 +99,42 @@ export const AcademicsPage: React.FC = () => {
     }));
   }, [data]);
 
+  const academicKpis = useMemo(() => {
+    const totals = data.reduce(
+      (result, row) => {
+        const results = Number(row.results_count) || 0;
+        result.results += results;
+        result.passed += Number(row.pass_count) || 0;
+        result.failed += Number(row.fail_count) || 0;
+        result.weightedAverage += (Number(row.avg_percentage) || 0) * results;
+        result.weightedPassRate += (Number(row.pass_rate) || 0) * results;
+        return result;
+      },
+      { results: 0, passed: 0, failed: 0, weightedAverage: 0, weightedPassRate: 0 }
+    );
+
+    return {
+      results: totals.results,
+      passed: totals.passed,
+      failed: totals.failed,
+      average: totals.results ? totals.weightedAverage / totals.results : 0,
+      passRate: totals.results ? totals.weightedPassRate / totals.results : 0,
+    };
+  }, [data]);
+
+  const passFailData = useMemo(() => [
+    {
+      name: "Pass",
+      value: academicKpis.passed,
+      fill: "var(--chart-emerald)",
+    },
+    {
+      name: "Fail",
+      value: academicKpis.failed,
+      fill: "var(--chart-rose)",
+    },
+  ].filter((item) => item.value > 0), [academicKpis]);
+
   // 3. Filtered & Paginated Table Data
   const filteredTableData = useMemo(() => {
     return data.filter((row) => {
@@ -136,90 +174,198 @@ export const AcademicsPage: React.FC = () => {
 
       {/* 2. Visual Charts with Chart Filters */}
       {data.length > 0 && (
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-          {/* Chart 1: Average Score & Pass Rate */}
-          <div className="card p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <h3 className="font-bold">Average Score and Pass Rate</h3>
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                  CHART FILTER
-                </span>
-                {availableExams.length > 0 && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div className="lg:col-span-2 grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {/* Annual Academic Trend: 2 columns */}
+            <div className="card p-5 lg:col-span-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h3 className="font-bold">Annual Academic Trend</h3>
+                <p className="w-full text-xs text-text-muted">Line chart — compares average score (%) against pass rate (%) by academic year.</p>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                    CHART FILTER
+                  </span>
                   <select
-                    value={chartExamFilter}
-                    onChange={(e) => setChartExamFilter(e.target.value)}
+                    value={trendMetric}
+                    onChange={(e) => setTrendMetric(e.target.value as any)}
                     className="h-7 text-xs rounded border border-border-color bg-bg-card px-2 text-text-main focus:outline-none"
                   >
-                    <option value="">All Exams</option>
-                    {availableExams.map((ex) => (
-                      <option key={ex} value={ex}>{ex}</option>
+                    <option value="both">Both Metrics</option>
+                    <option value="average">Average Score Only</option>
+                    <option value="passRate">Pass Rate Only</option>
+                  </select>
+                </div>
+              </div>
+              <div className="analytics-chart">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={annualPoints} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
+                    <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="3 3" />
+                    <XAxis dataKey="year" axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 11 }} />
+                    <YAxis domain={[0, 100]} axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 11 }} tickFormatter={(value) => `${value}%`} />
+                    <Tooltip contentStyle={{ backgroundColor: "var(--chart-tooltip-bg)", border: "1px solid var(--chart-tooltip-border)", borderRadius: "10px", color: "var(--chart-tooltip-text)" }} formatter={(value: any) => [`${Number(value ?? 0).toFixed(1)}%`]} />
+                    {(trendMetric === "both" || trendMetric === "average") && (
+                      <Line type="monotone" dataKey="average" name="Average score" stroke="var(--chart-primary)" strokeWidth={3} dot={{ r: 4, fill: "var(--chart-primary)", stroke: "var(--chart-tooltip-bg)", strokeWidth: 2 }} />
+                    )}
+                    {(trendMetric === "both" || trendMetric === "passRate") && (
+                      <Line type="monotone" dataKey="passRate" name="Pass rate" stroke="var(--chart-secondary)" strokeWidth={3} dot={{ r: 4, fill: "var(--chart-secondary)", stroke: "var(--chart-tooltip-bg)", strokeWidth: 2 }} />
+                    )}
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+              <ChartLegend
+                className="mt-2"
+                items={[
+                  ...(trendMetric === "both" || trendMetric === "average"
+                    ? [{ label: "Indigo: Average score (%)", color: "var(--chart-primary)" }]
+                    : []),
+                  ...(trendMetric === "both" || trendMetric === "passRate"
+                    ? [{ label: "Charcoal: Pass rate (%)", color: "var(--chart-secondary)" }]
+                    : []),
+                ]}
+              />
+            </div>
+            {/* Average Score and Pass Rate: 2 columns */}
+            <div className="card p-5 lg:col-span-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h3 className="font-bold">Average Score and Pass Rate</h3>
+                <p className="w-full text-xs text-text-muted">Bar chart — compares average score (%) with pass rate (%) for each subject or exam.</p>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                    CHART FILTER
+                  </span>
+                  {availableExams.length > 0 && (
+                    <select
+                      value={chartExamFilter}
+                      onChange={(e) => setChartExamFilter(e.target.value)}
+                      className="h-7 text-xs rounded border border-border-color bg-bg-card px-2 text-text-main focus:outline-none"
+                    >
+                      <option value="">All Exams</option>
+                      {availableExams.map((ex) => (
+                        <option key={ex} value={ex}>{ex}</option>
+                      ))}
+                    </select>
+                  )}
+                  <select
+                    value={barChartMetric}
+                    onChange={(e) => setBarChartMetric(e.target.value as any)}
+                    className="h-7 text-xs rounded border border-border-color bg-bg-card px-2 text-text-main focus:outline-none"
+                  >
+                    <option value="both">Both Metrics</option>
+                    <option value="average">Score Only</option>
+                    <option value="passRate">Pass Rate Only</option>
+                  </select>
+                  <select
+                    value={tableClass}
+                    onChange={(e) => setTableClass(e.target.value)}
+                    className="h-7 text-xs rounded border border-border-color bg-bg-card px-2 text-text-main focus:outline-none"
+                  >
+                    <option value="">All Classes</option>
+                    {availableClasses.map((e) => (
+                      <option key={e} value={e}>{e}</option>
                     ))}
                   </select>
-                )}
-                <select
-                  value={barChartMetric}
-                  onChange={(e) => setBarChartMetric(e.target.value as any)}
-                  className="h-7 text-xs rounded border border-border-color bg-bg-card px-2 text-text-main focus:outline-none"
-                >
-                  <option value="both">Both Metrics</option>
-                  <option value="average">Score Only</option>
-                  <option value="passRate">Pass Rate Only</option>
-                </select>
+                </div>
               </div>
-            </div>
-            <div className="analytics-chart">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
-                  <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="3 3" />
-                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 11 }} />
-                  <YAxis domain={[0, 100]} axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 11 }} tickFormatter={(value) => `${value}%`} />
-                  <Tooltip cursor={{ fill: "var(--chart-hover)", opacity: 0.25 }} contentStyle={{ backgroundColor: "var(--chart-tooltip-bg)", border: "1px solid var(--chart-tooltip-border)", borderRadius: "10px", color: "var(--chart-tooltip-text)" }} formatter={(value: any) => [`${Number(value ?? 0).toFixed(1)}%`]} />
-                  {(barChartMetric === "both" || barChartMetric === "average") && (
-                    <Bar dataKey="average" name="Average score" fill="var(--chart-primary)" radius={[5, 5, 0, 0]} />
-                  )}
-                  {(barChartMetric === "both" || barChartMetric === "passRate") && (
-                    <Bar dataKey="passRate" name="Pass rate" fill="var(--chart-secondary)" radius={[5, 5, 0, 0]} />
-                  )}
-                </BarChart>
-              </ResponsiveContainer>
+              <div className="analytics-chart">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={chartData} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
+                    <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="3 3" />
+                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 11 }} />
+                    <YAxis domain={[0, 100]} axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 11 }} tickFormatter={(value) => `${value}%`} />
+                    <Tooltip cursor={{ fill: "var(--chart-hover)", opacity: 0.25 }} contentStyle={{ backgroundColor: "var(--chart-tooltip-bg)", border: "1px solid var(--chart-tooltip-border)", borderRadius: "10px", color: "var(--chart-tooltip-text)" }} formatter={(value: any) => [`${Number(value ?? 0).toFixed(1)}%`]} />
+                    {(barChartMetric === "both" || barChartMetric === "average") && (
+                      <Bar dataKey="average" name="Average score" fill="var(--chart-primary)" radius={[5, 5, 0, 0]} />
+                    )}
+                    {(barChartMetric === "both" || barChartMetric === "passRate") && (
+                      <Bar dataKey="passRate" name="Pass rate" fill="var(--chart-secondary)" radius={[5, 5, 0, 0]} />
+                    )}
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+              <ChartLegend
+                className="mt-2"
+                items={[
+                  ...(barChartMetric === "both" || barChartMetric === "average"
+                    ? [{ label: "Indigo: Average score (%)", color: "var(--chart-primary)" }]
+                    : []),
+                  ...(barChartMetric === "both" || barChartMetric === "passRate"
+                    ? [{ label: "Charcoal: Pass rate (%)", color: "var(--chart-secondary)" }]
+                    : []),
+                ]}
+              />
             </div>
           </div>
-
-          {/* Chart 2: Annual Academic Trend */}
-          <div className="card p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <h3 className="font-bold">Annual Academic Trend</h3>
-              <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                  CHART FILTER
-                </span>
-                <select
-                  value={trendMetric}
-                  onChange={(e) => setTrendMetric(e.target.value as any)}
-                  className="h-7 text-xs rounded border border-border-color bg-bg-card px-2 text-text-main focus:outline-none"
-                >
-                  <option value="both">Both Metrics</option>
-                  <option value="average">Average Score Only</option>
-                  <option value="passRate">Pass Rate Only</option>
-                </select>
+          {/* KPI values and Pass/Fail pie: 1 column */}
+          <div className="grid grid-cols-2 gap-3 bg-bg-card p-4 rounded-lg">
+            <div className="bg-linear-to-br from-primary/80 to-primary rounded-md p-4 flex flex-col justify-between">
+              <div className="flex justify-between w-full">
+                <span className="text-xs text-text-inverse">Exam Pass Rate</span>
+                <Target size={20} className="text-text-inverse" />
+              </div>
+              <span className="text-2xl font-bold text-text-inverse">{academicKpis.passRate.toFixed(1)}%</span>
+              <span className="text-xs text-text-inverse">{academicKpis.passed} passed</span>
+            </div>
+            <div className="bg-bg-muted rounded-md p-4 flex flex-col justify-between">
+              <div className="flex justify-between w-full">
+                <span className="text-xs">Average Score</span>
+                <GraduationCap size={20} />
+              </div>
+              <span className="text-2xl font-bold">{academicKpis.average.toFixed(1)}%</span>
+              <span className="text-xs text-text-muted">{academicKpis.results.toLocaleString()} results</span>
+            </div>
+            <div className="col-span-2 bg-bg-muted rounded-md p-4 flex items-center justify-between">
+              <div>
+                <div className="text-xs text-text-muted">Total Exam Results</div>
+                <div className="text-2xl font-bold">{academicKpis.results.toLocaleString()}</div>
+              </div>
+              <div className="text-right">
+                <div className="text-xs text-text-muted">Pass / Fail Ratio</div>
+                <div className="text-lg font-bold">{academicKpis.failed ? `${(academicKpis.passed / academicKpis.failed).toFixed(1)} : 1` : "N/A"}</div>
               </div>
             </div>
-            <div className="analytics-chart">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={annualPoints} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
-                  <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="3 3" />
-                  <XAxis dataKey="year" axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 11 }} />
-                  <YAxis domain={[0, 100]} axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 11 }} tickFormatter={(value) => `${value}%`} />
-                  <Tooltip contentStyle={{ backgroundColor: "var(--chart-tooltip-bg)", border: "1px solid var(--chart-tooltip-border)", borderRadius: "10px", color: "var(--chart-tooltip-text)" }} formatter={(value: any) => [`${Number(value ?? 0).toFixed(1)}%`]} />
-                  {(trendMetric === "both" || trendMetric === "average") && (
-                    <Line type="monotone" dataKey="average" name="Average score" stroke="var(--chart-primary)" strokeWidth={3} dot={{ r: 4, fill: "var(--chart-primary)", stroke: "var(--chart-tooltip-bg)", strokeWidth: 2 }} />
-                  )}
-                  {(trendMetric === "both" || trendMetric === "passRate") && (
-                    <Line type="monotone" dataKey="passRate" name="Pass rate" stroke="var(--chart-secondary)" strokeWidth={3} dot={{ r: 4, fill: "var(--chart-secondary)", stroke: "var(--chart-tooltip-bg)", strokeWidth: 2 }} />
-                  )}
-                </LineChart>
-              </ResponsiveContainer>
+            <div className="col-span-2 bg-bg-muted rounded-md p-4 flex flex-col justify-between">
+              <h3 className="font-bold text-sm mb-1">Pass / Fail Distribution</h3>
+              <p className="text-xs text-text-muted mb-1">Pie chart — emerald represents Pass and rose represents Fail.</p>
+              <div className="h-34 w-full">
+                {passFailData.length > 0 ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={passFailData}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={45}
+                        outerRadius={65}
+                        paddingAngle={4}
+                        cornerRadius={6}
+                        nameKey="name"
+                        dataKey="value"
+                        stroke="none"
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: "var(--chart-tooltip-bg)",
+                          border: "1px solid var(--chart-tooltip-border)",
+                          borderRadius: "10px",
+                          color: "var(--chart-tooltip-text)",
+                        }}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="h-full flex items-center justify-center text-xs text-text-muted">No pass/fail records</div>
+                )}
+              </div>
+              <div className="flex justify-between gap-2 text-xs">
+                <div className="flex items-center gap-1.5"><CheckCircle2 size={14} className="text-success" /><span>Pass: <strong>{academicKpis.passed}</strong></span></div>
+                <div className="flex items-center gap-1.5"><XCircle size={14} className="text-danger" /><span>Fail: <strong>{academicKpis.failed}</strong></span></div>
+              </div>
+              <ChartLegend
+                items={[
+                  { label: "Emerald: Pass", color: "var(--chart-emerald)" },
+                  { label: "Rose: Fail", color: "var(--chart-rose)" },
+                ]}
+              />
             </div>
           </div>
         </div>

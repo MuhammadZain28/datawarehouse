@@ -14,12 +14,16 @@
 ========================================================= */
 
 
+
 @theme {
   /* Typography */
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system,
     BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
-  /* Backgrounds */
+  /* =========================================================
+     LIGHT THEME - BACKGROUNDS
+  ========================================================= */
+
   --color-bg-main: #f5f6fb;
   --color-bg-sidebar: #ffffff;
   --color-bg-card: #ffffff;
@@ -36,41 +40,62 @@
 
   /* Borders */
   --color-border-color: #e2e4f0;
-  --color-border-focus: #4f46e5;
+  --color-border-focus: #059669;
   --color-border-input: #cbd0e1;
 
-  /* Primary - Indigo */
-  --color-primary: #4f46e5;
-  --color-primary-hover: #4338ca;
-  --color-primary-light: #eef2ff;
-  --color-primary-muted: #c7d2fe;
-  --color-primary-gradient: linear-gradient(90deg, #4f46e5 0%, #4338ca 100%);
+  /* =========================================================
+     PRIMARY - EMERALD
+  ========================================================= */
 
-  /* Secondary / Accent Surfaces */
+  --color-primary: #059669;
+  --color-primary-hover: #047857;
+  --color-primary-light: #ecfdf5;
+  --color-primary-muted: #a7f3d0;
+  --color-primary-gradient: linear-gradient(
+    90deg,
+    #059669 0%,
+    #047857 100%
+  );
+
+  /* =========================================================
+     SECONDARY - CHARCOAL
+  ========================================================= */
+
   --color-dark-accent: #18182b;
   --color-dark-accent-hover: #272744;
   --color-dark-accent-light: #f1f2f9;
 
-  /* Semantic statuses */
+  /* =========================================================
+     SEMANTIC STATUS COLORS
+  ========================================================= */
+
+  /* Success */
   --color-success: #16a34a;
   --color-success-bg: #dcfce7;
   --color-success-border: #bbf7d0;
 
+  /* Warning */
   --color-warning: #d97706;
   --color-warning-bg: #fef3c7;
   --color-warning-border: #fde68a;
 
+  /* Danger */
   --color-danger: #dc2626;
   --color-danger-bg: #fee2e2;
   --color-danger-border: #fca5a5;
 
+  /* Info */
   --color-info: #0284c7;
   --color-info-bg: #e0f2fe;
   --color-info-border: #bae6fd;
 
+  /* Dashboard */
   --color-dashboard-bg: #f5f6fb;
 
-  /* Shadows */
+  /* =========================================================
+     SHADOWS
+  ========================================================= */
+
   --shadow-sm: 0 1px 2px 0 rgb(24 24 43 / 4%);
   --shadow-md: 0 4px 6px -1px rgb(24 24 43 / 6%),
     0 2px 4px -2px rgb(24 24 43 / 3%);
@@ -83,11 +108,17 @@
   --radius-lg: 18px;
 }
 
-/* Plain CSS variables */
+/* =========================================================
+   ROOT - SHARED UTILITIES AND ALIASES
+========================================================= */
+
 :root {
-  /* Chart palette */
+  color-scheme: light;
+
+  /* Chart Palette */
   --chart-primary: var(--color-primary);
   --chart-secondary: var(--color-dark-accent);
+
   --chart-red: #ef4444;
   --chart-orange: #f97316;
   --chart-amber: #f59e0b;
@@ -105,6 +136,7 @@
   --chart-rose: #f43f5e;
   --chart-slate: #6b7280;
 
+  /* Chart Utilities */
   --chart-grid: var(--color-border-color);
   --chart-axis: var(--color-text-muted);
   --chart-tooltip-bg: var(--color-bg-card);
@@ -112,38 +144,47 @@
   --chart-tooltip-text: var(--color-text-main);
   --chart-hover: var(--color-bg-muted);
 
-  /* Light surfaces */
+  /* Light Surfaces */
   --surface-default: #ffffff;
   --surface-muted: #f8f9fd;
   --surface-elevated: #ffffff;
   --surface-raised: #f1f2f9;
   --surface-border: #e2e4f0;
 
-  /* Dark surfaces - Indigo charcoal */
+  /* Dark Surfaces */
   --surface-default-dark: #090a12;
   --surface-muted-dark: #0c0e19;
   --surface-elevated-dark: #111421;
   --surface-raised-dark: #1a1e30;
   --surface-border-dark: #292e46;
 
-  /* Text aliases */
+  /* Text Aliases */
   --text-default: #18182b;
   --text-secondary: #4b5563;
   --text-muted: #71758a;
   --text-inverse: #ffffff;
 
-  /* Border aliases */
+  /* Border Aliases */
   --border-default: #e2e4f0;
-  --border-focused: #4f46e5;
+  --border-focused: #059669;
 
-  /* Primary aliases */
-  --primary-default: #4f46e5;
-  --primary-hover: #4338ca;
-  --primary-light: #eef2ff;
-  --primary-muted: #c7d2fe;
-  --primary-gradient: linear-gradient(90deg, #4f46e5 0%, #4338ca 100%);
+  /* Primary Aliases - Emerald */
+  --primary-default: #059669;
+  --primary-hover: #047857;
+  --primary-light: #ecfdf5;
+  --primary-muted: #a7f3d0;
+  --primary-gradient: linear-gradient(
+    90deg,
+    #059669 0%,
+    #047857 100%
+  );
 
-  /* Status aliases */
+  /* Secondary Aliases - Charcoal */
+  --secondary-default: #18182b;
+  --secondary-hover: #272744;
+  --secondary-light: #f1f2f9;
+
+  /* Status Aliases */
   --success-default: #16a34a;
   --success-bg: #dcfce7;
   --success-muted: #bbf7d0;
@@ -162,7 +203,7 @@
 }
 
 /* =========================================================
-   DARK THEME - BLACK / CHARCOAL / INDIGO
+   DARK THEME - BLACK / CHARCOAL / EMERALD
 ========================================================= */
 
 .dark {
@@ -186,19 +227,29 @@
 
   /* Borders */
   --color-border-color: #292e46;
-  --color-border-focus: #818cf8;
+  --color-border-focus: #34d399;
   --color-border-input: #343a55;
 
-  /* Primary - Indigo */
-  /* --color-primary: #818cf8; */
-  --color-primary-hover: #6366f1;
-  --color-primary-light: #1c2040;
-  --color-primary-muted: #30366a;
-  --color-primary-gradient: linear-gradient(90deg, #818cf8 0%, #6366f1 100%);
+  /* =========================================================
+     PRIMARY - EMERALD
+  ========================================================= */
 
-  /* Secondary / Accent Surfaces */
-  --color-dark-accent: #080a14;
-  --color-dark-accent-hover: #1a1e30;
+  /* --color-primary: #34d399; */
+  /* --color-primary-hover: #10b981; */
+  --color-primary-light: #12352b4c;
+  --color-primary-muted: #1f5946;
+  --color-primary-gradient: linear-gradient(
+    90deg,
+    #34d399 0%,
+    #10b981 100%
+  );
+
+  /* =========================================================
+     SECONDARY - WHITE
+  ========================================================= */
+
+  --color-dark-accent: #ffffff;
+  --color-dark-accent-hover: #e5e7eb;
   --color-dark-accent-light: #252a42;
 
   /* Success */
@@ -221,47 +272,67 @@
   --color-info-bg: #122338;
   --color-info-border: #1e4566;
 
-  /* Charts */
+  /* =========================================================
+     CHARTS
+  ========================================================= */
+
   --chart-primary: var(--color-primary);
+  --chart-secondary: var(--color-dark-accent);
+
   --chart-grid: var(--color-border-color);
   --chart-axis: var(--color-text-muted);
   --chart-tooltip-bg: var(--color-bg-card);
   --chart-tooltip-border: var(--color-border-color);
   --chart-tooltip-text: var(--color-text-main);
   --chart-hover: var(--color-bg-muted);
-  --chart-secondary: var(--color-bg-inverse);
 
-  /* Shadows - Neutral, concrete depth */
+  /* =========================================================
+     SHADOWS
+  ========================================================= */
+
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 35%);
   --shadow-md: 0 2px 4px rgb(0 0 0 / 35%),
     0 6px 12px rgb(0 0 0 / 25%);
   --shadow-lg: 0 4px 8px rgb(0 0 0 / 35%),
     0 12px 24px rgb(0 0 0 / 30%);
 
-  /* Dark surface aliases */
+  /* =========================================================
+     DARK SURFACE ALIASES
+  ========================================================= */
+
   --surface-default: #111421;
   --surface-muted: #0c0e19;
   --surface-elevated: #141827;
   --surface-raised: #1a1e30;
   --surface-border: #292e46;
 
-  /* Text aliases */
+  /* Text Aliases */
   --text-default: #f4f5ff;
   --text-secondary: #c5c9dc;
   --text-muted: #969bb3;
   --text-inverse: #090a12;
 
-  /* Border aliases */
+  /* Border Aliases */
   --border-default: #292e46;
-  --border-focused: #818cf8;
+  --border-focused: #34d399;
 
-  /* Primary aliases */
-  --primary-default: #818cf8;
-  --primary-hover: #6366f1;
-  --primary-light: #1c2040;
-  --primary-muted: #30366a;
+  /* Primary Aliases - Emerald */
+  --primary-default: #34d399;
+  --primary-hover: #10b981;
+  --primary-light: #0a1e19;
+  --primary-muted: #0e281f;
+  --primary-gradient: linear-gradient(
+    90deg,
+    #34d399 0%,
+    #10b981 100%
+  );
 
-  /* Status aliases */
+  /* Secondary Aliases - White */
+  --secondary-default: #ffffff;
+  --secondary-hover: #e5e7eb;
+  --secondary-light: #252a42;
+
+  /* Status Aliases */
   --success-default: #4ade80;
   --success-bg: #14271a;
   --success-muted: #1f4a2c;

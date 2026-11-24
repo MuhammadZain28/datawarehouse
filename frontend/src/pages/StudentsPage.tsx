@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { api } from "../api/client";
 import { useDashboardFilters } from "../context/DashboardFilterContext";
-import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { GraduationCap, UserCheck, Users, UserMinus } from "lucide-react";
 import { PageFilterBar, SectionFilterBar, InlineSelect, InlineSearch } from "../components/Filters";
 import { Pagination } from "../components/common/Pagination";
+import { ChartLegend } from "../components/common/ChartLegend";
 
 interface StudentPopulationRow {
   academic_year: string;
@@ -107,6 +109,30 @@ export const StudentsPage: React.FC = () => {
     return filteredTableData.slice(start, start + PAGE_SIZE);
   }, [filteredTableData, currentPage]);
 
+  const studentKpis = useMemo(() => {
+    const totals = data.reduce(
+      (result, row) => {
+        const count = Number(row.student_count) || 0;
+        result.total += count;
+        const status = String(row.status || "").toLowerCase();
+        if (status === "active") result.active += count;
+        if (status === "graduated") result.graduated += count;
+        if (status === "withdrawn") result.withdrawn += count;
+        if (status === "inactive") result.inactive += count;
+        return result;
+      },
+      { total: 0, active: 0, graduated: 0, withdrawn: 0, inactive: 0 }
+    );
+    return totals;
+  }, [data]);
+
+  const studentStatusData = useMemo(() => [
+    { name: "Active", value: studentKpis.active, fill: "var(--chart-primary)" },
+    { name: "Graduated", value: studentKpis.graduated, fill: "var(--chart-emerald)" },
+    { name: "Inactive", value: studentKpis.inactive, fill: "var(--chart-sky)" },
+    { name: "Withdrawn", value: studentKpis.withdrawn, fill: "var(--chart-rose)" },
+  ].filter((item) => item.value > 0), [studentKpis]);
+
   return (
     <div className="flex flex-col gap-6">
       {/* 1. Global Page-Level Filter Bar */}
@@ -119,11 +145,12 @@ export const StudentsPage: React.FC = () => {
 
       {/* 2. Visual Charts with Individual Chart Filters */}
       {data.length > 0 && (
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-          {/* Chart 1: Population by Class */}
-          <div className="card p-5">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          {/* Chart 1: Population by Class (2 columns) */}
+          <div className="card p-5 lg:col-span-2">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h3 className="font-bold">Student Population by Class</h3>
+              <p className="w-full text-xs text-text-muted">Bar chart — compares total students with active students for each class or department.</p>
               <div className="flex items-center gap-1.5">
                 <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400">
                   CHART FILTER
@@ -155,12 +182,72 @@ export const StudentsPage: React.FC = () => {
                 </BarChart>
               </ResponsiveContainer>
             </div>
+            <ChartLegend
+              className="mt-2"
+              items={[
+                ...(classChartMetric === "both" || classChartMetric === "total"
+                  ? [{ label: "Indigo: Total students", color: "var(--chart-primary)" }]
+                  : []),
+                ...(classChartMetric === "both" || classChartMetric === "active"
+                  ? [{ label: "Charcoal: Active students", color: "var(--chart-secondary)" }]
+                  : []),
+              ]}
+            />
           </div>
 
-          {/* Chart 2: Annual Trend */}
-          <div className="card p-5">
+          {/* Student KPIs and status distribution (1 column) */}
+          <div className="grid grid-cols-2 gap-3 bg-bg-card p-5 rounded-md shadow-md">
+            <div className="bg-linear-to-br from-primary/80 to-primary rounded-md p-4 flex flex-col justify-between">
+              <div className="flex justify-between w-full"><span className="text-xs text-text-inverse">Total Students</span><Users size={20} className="text-text-inverse" /></div>
+              <span className="text-2xl font-bold text-text-inverse">{studentKpis.total.toLocaleString()}</span>
+              <span className="text-xs text-text-inverse">Population records</span>
+            </div>
+            <div className="bg-bg-muted rounded-md p-4 flex flex-col justify-between">
+              <div className="flex justify-between w-full"><span className="text-xs">Active</span><UserCheck size={20} /></div>
+              <span className="text-2xl font-bold">{studentKpis.active.toLocaleString()}</span>
+              <span className="text-xs text-text-muted">{studentKpis.total ? ((studentKpis.active / studentKpis.total) * 100).toFixed(1) : "0"}% of population</span>
+            </div>
+            <div className="bg-bg-muted rounded-md p-4 flex flex-col justify-between">
+              <div className="flex justify-between w-full"><span className="text-xs">Graduated</span><GraduationCap size={20} /></div>
+              <span className="text-2xl font-bold">{studentKpis.graduated.toLocaleString()}</span>
+              <span className="text-xs text-text-muted">Graduated records</span>
+            </div>
+            <div className="bg-bg-muted rounded-md p-4 flex flex-col justify-between">
+              <div className="flex justify-between w-full"><span className="text-xs">Withdrawn</span><UserMinus size={20} /></div>
+              <span className="text-2xl font-bold">{studentKpis.withdrawn.toLocaleString()}</span>
+              <span className="text-xs text-text-muted">Withdrawn records</span>
+            </div>
+          </div>
+
+          <div className="card p-5 rounded-md shadow-md flex flex-col gap-3">
+            <h3 className="font-bold text-sm mb-1">Student Status Distribution</h3>
+            <p className="text-xs text-text-muted">Pie chart — Indigo is Active, Emerald is Graduated, Sky is Inactive, and Rose is Withdrawn.</p>
+            <div className="h-full items-center justify-center bg-primary-light rounded-md p-2">
+              {studentStatusData.length > 0 ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie data={studentStatusData} cx="50%" cy="50%" innerRadius={55} outerRadius={85} paddingAngle={4} cornerRadius={8} nameKey="name" dataKey="value" stroke="none" />
+                    <Tooltip contentStyle={{ backgroundColor: "var(--chart-tooltip-bg)", border: "1px solid var(--chart-tooltip-border)", borderRadius: "10px", color: "var(--chart-tooltip-text)" }} />
+                  </PieChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="h-full flex items-center justify-center text-xs text-text-muted">No student status records</div>
+              )}
+            </div>
+            <ChartLegend
+              items={[
+                { label: "Indigo: Active", color: "var(--chart-primary)" },
+                { label: "Emerald: Graduated", color: "var(--chart-emerald)" },
+                { label: "Sky: Inactive", color: "var(--chart-sky)" },
+                { label: "Rose: Withdrawn", color: "var(--chart-rose)" },
+              ]}
+            />
+          </div>
+          {/* Chart 2: Annual Trend (2 columns) */}
+          <div className="card p-5 lg:col-span-2">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h3 className="font-bold">Annual Student Population</h3>
+              <p className="w-full text-xs text-text-muted">Line chart — compares student population (values) across academic years (this year vs. previous years).</p>
               <div className="flex items-center gap-1.5">
                 <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400">
                   CHART FILTER
@@ -188,7 +275,12 @@ export const StudentsPage: React.FC = () => {
                 </LineChart>
               </ResponsiveContainer>
             </div>
+            <ChartLegend
+              className="mt-2"
+              items={[{ label: "Indigo: Student population", color: "var(--chart-primary)" }]}
+            />
           </div>
+
         </div>
       )}
 
@@ -269,11 +361,10 @@ export const StudentsPage: React.FC = () => {
                       <td>{r.department_name || "-"}</td>
                       <td>{r.class_name || "-"}</td>
                       <td>
-                        <span className={`badge ${
-                          r.status === "active" ? "badge-success" :
-                          r.status === "graduated" ? "badge-info" :
-                          r.status === "withdrawn" ? "badge-danger" : "badge-secondary"
-                        }`}>
+                        <span className={`badge ${r.status === "active" ? "badge-success" :
+                            r.status === "graduated" ? "badge-info" :
+                              r.status === "withdrawn" ? "badge-danger" : "badge-secondary"
+                          }`}>
                           {r.status}
                         </span>
                       </td>
