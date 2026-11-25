@@ -3,18 +3,31 @@ import { FileText, Download, RefreshCw, CheckCircle, AlertCircle } from "lucide-
 import { api } from "../../api/client";
 import { SectionFilterBar, InlineSelect, InlineSearch } from "../Filters";
 import { Pagination } from "../common/Pagination";
+import { DetailSidePanel } from "../common/DetailSidePanel";
+import { useDashboardFilters } from "../../context/DashboardFilterContext";
 
 export const ReportsView: React.FC = () => {
+  const { filters: dashboardFilters, defaultClass } = useDashboardFilters();
   const [reportType, setReportType] = useState("student_roster");
   const [format, setFormat] = useState("pdf");
   const [loading, setLoading] = useState(false);
   const [history, setHistory] = useState<any[]>([]);
+  const [selectedReport, setSelectedReport] = useState<any | null>(null);
   const [feedback, setFeedback] = useState<{ success: boolean; msg: string } | null>(null);
   const [filters, setFilters] = useState({
     academic_year: "",
     department_name: "",
     class_name: "",
   });
+
+  useEffect(() => {
+    setFilters((current) => ({
+      ...current,
+      academic_year: current.academic_year || dashboardFilters.academic_year || "",
+      department_name: current.department_name || dashboardFilters.department || "",
+      class_name: current.class_name || defaultClass || "",
+    }));
+  }, [dashboardFilters.academic_year, dashboardFilters.department, defaultClass]);
 
   // Table filtering and pagination states
   const [historyTypeFilter, setHistoryTypeFilter] = useState<string>("");
@@ -87,7 +100,7 @@ export const ReportsView: React.FC = () => {
   return (
     <div className="flex flex-col gap-6">
       {/* Report Generator Card */}
-      <div className="card p-5">
+      <div className="card p-3">
         <div className="flex items-center gap-2.5 mb-4">
           <FileText size={22} className="text-primary" />
           <h3 className="font-bold">Generate School Analytical Report</h3>
@@ -100,7 +113,7 @@ export const ReportsView: React.FC = () => {
           </div>
         )}
 
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-5 mb-5">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-3 mb-5">
           <div>
             <label className="block font-semibold text-sm mb-1.5">
               Report Type
@@ -156,7 +169,7 @@ export const ReportsView: React.FC = () => {
       </div>
 
       {/* Generated Reports History */}
-      <div className="card p-5">
+      <div className="card p-3">
         <h3 className="font-bold mb-1">Report Generation History</h3>
         <p className="text-text-muted text-xs mb-3">Audit trail and downloads for generated analytical reports.</p>
 
@@ -198,37 +211,46 @@ export const ReportsView: React.FC = () => {
         </SectionFilterBar>
 
         {history.length === 0 ? (
-          <div className="p-5 text-text-muted text-center">No reports generated yet.</div>
+          <div className="p-3 text-text-muted text-center">No reports generated yet.</div>
         ) : filteredHistory.length === 0 ? (
-          <div className="p-5 text-text-muted text-center">No reports match the selected filters.</div>
+          <div className="p-3 text-text-muted text-center">No reports match the selected filters.</div>
         ) : (
           <div>
             <div className="table-container">
               <table className="dwbi-table">
                 <thead>
                   <tr>
-                    <th>Run ID</th>
                     <th>Report Type</th>
                     <th>Format</th>
                     <th>Filename</th>
-                    <th>Generated Time</th>
                     <th>Download</th>
                   </tr>
                 </thead>
                 <tbody>
                   {paginatedHistory.map((run) => (
-                    <tr key={run.report_run_id}>
-                      <td>#{run.report_run_id}</td>
+                    <tr
+                      key={run.report_run_id}
+                      tabIndex={0}
+                      aria-label={`View details for ${run.report_type} report`}
+                      className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-border-focus"
+                      onClick={() => setSelectedReport(run)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          setSelectedReport(run);
+                        }
+                      }}
+                    >
                       <td><strong>{run.report_type}</strong></td>
                       <td><span className="badge badge-info">{run.format.toUpperCase()}</span></td>
                       <td>{run.filename}</td>
-                      <td>{new Date(run.generated_at).toLocaleString()}</td>
                       <td>
                         <a
                           href={api.getReportDownloadUrl(run.report_run_id)}
                           target="_blank"
                           rel="noreferrer"
                           className="btn btn-secondary px-2.5 py-1 text-xs"
+                          onClick={(event) => event.stopPropagation()}
                         >
                           <Download size={14} /> Download
                         </a>
@@ -248,6 +270,11 @@ export const ReportsView: React.FC = () => {
           </div>
         )}
       </div>
+      <DetailSidePanel
+        title={selectedReport?.report_type || "Generated report"}
+        row={selectedReport}
+        onClose={() => setSelectedReport(null)}
+      />
     </div>
   );
 };

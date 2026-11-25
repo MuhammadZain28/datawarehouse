@@ -6,6 +6,7 @@ import { GraduationCap, UserCheck, Users, UserMinus } from "lucide-react";
 import { PageFilterBar, SectionFilterBar, InlineSelect, InlineSearch } from "../components/Filters";
 import { Pagination } from "../components/common/Pagination";
 import { ChartLegend } from "../components/common/ChartLegend";
+import { DetailSidePanel } from "../components/common/DetailSidePanel";
 
 interface StudentPopulationRow {
   academic_year: string;
@@ -29,6 +30,7 @@ export const StudentsPage: React.FC = () => {
   const [tableDept, setTableDept] = useState<string>("");
   const [tableSearch, setTableSearch] = useState<string>("");
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [selectedRow, setSelectedRow] = useState<StudentPopulationRow | null>(null);
   const PAGE_SIZE = 20;
 
   useEffect(() => {
@@ -147,7 +149,7 @@ export const StudentsPage: React.FC = () => {
       {data.length > 0 && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {/* Chart 1: Population by Class (2 columns) */}
-          <div className="card p-5 lg:col-span-2">
+          <div className="card p-3 lg:col-span-2">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h3 className="font-bold">Student Population by Class</h3>
               <p className="w-full text-xs text-text-muted">Bar chart — compares total students with active students for each class or department.</p>
@@ -196,7 +198,7 @@ export const StudentsPage: React.FC = () => {
           </div>
 
           {/* Student KPIs and status distribution (1 column) */}
-          <div className="grid grid-cols-2 gap-3 bg-bg-card p-5 rounded-md shadow-md">
+          <div className="grid grid-cols-2 gap-3 bg-bg-card p-3 rounded-md shadow-md">
             <div className="bg-linear-to-br from-primary/80 to-primary rounded-md p-4 flex flex-col justify-between">
               <div className="flex justify-between w-full"><span className="text-xs text-text-inverse">Total Students</span><Users size={20} className="text-text-inverse" /></div>
               <span className="text-2xl font-bold text-text-inverse">{studentKpis.total.toLocaleString()}</span>
@@ -219,7 +221,7 @@ export const StudentsPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="card p-5 rounded-md shadow-md flex flex-col gap-3">
+          <div className="card p-3 rounded-md shadow-md flex flex-col gap-3">
             <h3 className="font-bold text-sm mb-1">Student Status Distribution</h3>
             <p className="text-xs text-text-muted">Pie chart — Indigo is Active, Emerald is Graduated, Sky is Inactive, and Rose is Withdrawn.</p>
             <div className="h-full items-center justify-center bg-primary-light rounded-md p-2">
@@ -244,7 +246,7 @@ export const StudentsPage: React.FC = () => {
             />
           </div>
           {/* Chart 2: Annual Trend (2 columns) */}
-          <div className="card p-5 lg:col-span-2">
+          <div className="card p-3 lg:col-span-2">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h3 className="font-bold">Annual Student Population</h3>
               <p className="w-full text-xs text-text-muted">Line chart — compares student population (values) across academic years (this year vs. previous years).</p>
@@ -285,7 +287,7 @@ export const StudentsPage: React.FC = () => {
       )}
 
       {/* 3. Student Table with Local Table Filter Bar & Pagination */}
-      <div className="card p-5">
+      <div className="card p-3">
         <div className="flex justify-between items-center mb-2">
           <div>
             <h3 className="font-bold">Student Population by Academic Year, Department & Class</h3>
@@ -348,18 +350,28 @@ export const StudentsPage: React.FC = () => {
                 <thead>
                   <tr>
                     <th>Academic Year</th>
-                    <th>Department</th>
-                    <th>Class Name</th>
+                    <th>Group</th>
                     <th>Status</th>
                     <th>Students</th>
                   </tr>
                 </thead>
                 <tbody>
                   {paginatedTableData.map((r, i) => (
-                    <tr key={i}>
+                    <tr
+                      key={i}
+                      tabIndex={0}
+                      aria-label={`View details for ${r.class_name || r.department_name || r.academic_year}`}
+                      className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-border-focus"
+                      onClick={() => setSelectedRow(r)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          setSelectedRow(r);
+                        }
+                      }}
+                    >
                       <td><strong>{r.academic_year}</strong></td>
-                      <td>{r.department_name || "-"}</td>
-                      <td>{r.class_name || "-"}</td>
+                      <td>{r.class_name || r.department_name || "-"}</td>
                       <td>
                         <span className={`badge ${r.status === "active" ? "badge-success" :
                             r.status === "graduated" ? "badge-info" :
@@ -385,6 +397,11 @@ export const StudentsPage: React.FC = () => {
           </div>
         )}
       </div>
+      <DetailSidePanel
+        title={selectedRow?.class_name || selectedRow?.department_name || "Student population"}
+        row={selectedRow}
+        onClose={() => setSelectedRow(null)}
+      />
     </div>
   );
 };

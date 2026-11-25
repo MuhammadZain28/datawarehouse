@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { api } from "../api/client";
 import { useDashboardFilters } from "../context/DashboardFilterContext";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -6,11 +6,12 @@ import { CheckCircle2, GraduationCap, Target, XCircle } from "lucide-react";
 import { PageFilterBar, SectionFilterBar, InlineSelect, InlineSearch } from "../components/Filters";
 import { Pagination } from "../components/common/Pagination";
 import { ChartLegend } from "../components/common/ChartLegend";
+import { DetailSidePanel } from "../components/common/DetailSidePanel";
 
 export const AcademicsPage: React.FC = () => {
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const { filters } = useDashboardFilters();
+  const { filters, defaultClass } = useDashboardFilters();
 
   // Chart-specific states
   const [chartExamFilter, setChartExamFilter] = useState<string>("");
@@ -22,9 +23,13 @@ export const AcademicsPage: React.FC = () => {
   const [tableSubject, setTableSubject] = useState<string>("");
   const [tableDept, setTableDept] = useState<string>("");
   const [tableClass, setTableClass] = useState<string>("");
+  const [tableTerm, setTableTerm] = useState<string>("");
   const [tablePerformanceFilter, setTablePerformanceFilter] = useState<string>("");
   const [tableSearch, setTableSearch] = useState<string>("");
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [selectedRow, setSelectedRow] = useState<Record<string, unknown> | null>(null);
+  const classDefaultInitialized = useRef(false);
+  const termDefaultInitialized = useRef(false);
   const PAGE_SIZE = 20;
 
   useEffect(() => {
@@ -37,7 +42,7 @@ export const AcademicsPage: React.FC = () => {
   // Reset pagination on filter change
   useEffect(() => {
     setCurrentPage(1);
-  }, [filters, tableExam, tableSubject, tableDept, tableClass, tablePerformanceFilter, tableSearch]);
+  }, [filters, tableExam, tableSubject, tableDept, tableClass, tableTerm, tablePerformanceFilter, tableSearch]);
 
   // Available options
   const availableYears = useMemo(() => {
@@ -62,14 +67,39 @@ export const AcademicsPage: React.FC = () => {
 
   const availableClasses = useMemo(() => {
     const classes = Array.from(new Set(data.map((r) => r.class_name).filter(Boolean) as string[]));
-    return classes.sort();
+    return classes.sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }));
   }, [data]);
+
+  const availableTerms = useMemo(() => {
+    const terms = Array.from(new Set(data.map((r) => r.term_name).filter(Boolean) as string[]));
+    return terms.sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }));
+  }, [data]);
+
+  const firstClass = availableClasses.includes(defaultClass) ? defaultClass : availableClasses[0] || "";
+  const latestTerm = availableTerms[availableTerms.length - 1] || "";
+
+  useEffect(() => {
+    if (!availableClasses.length) return;
+    if (!classDefaultInitialized.current || (tableClass && !availableClasses.includes(tableClass))) {
+      setTableClass(firstClass);
+      classDefaultInitialized.current = true;
+    }
+  }, [availableClasses, firstClass, tableClass]);
+
+  useEffect(() => {
+    if (!availableTerms.length) return;
+    if (!termDefaultInitialized.current || (tableTerm && !availableTerms.includes(tableTerm))) {
+      setTableTerm(latestTerm);
+      termDefaultInitialized.current = true;
+    }
+  }, [availableTerms, latestTerm, tableTerm]);
 
   // 1. Chart 1 Data: Average Score & Pass Rate by Subject/Exam
   const chartData = useMemo(() => {
     const source = data.filter((row) => {
       if (chartExamFilter && row.examination_name !== chartExamFilter) return false;
       if (tableClass && row.class_name !== tableClass) return false;
+      if (tableTerm && row.term_name !== tableTerm) return false;
       return true;
     });
     return source.map((row) => ({
@@ -77,7 +107,7 @@ export const AcademicsPage: React.FC = () => {
       average: Number(row.avg_percentage) || 0,
       passRate: Number(row.pass_rate) || 0,
     }));
-  }, [data, chartExamFilter, tableClass]);
+  }, [data, chartExamFilter, tableClass, tableTerm]);
 
   // 2. Chart 2 Data: Annual Academic Trend
   const annualPoints = useMemo(() => {
@@ -142,6 +172,7 @@ export const AcademicsPage: React.FC = () => {
       if (tableSubject && row.subject_name !== tableSubject) return false;
       if (tableDept && row.department_name !== tableDept) return false;
       if (tableClass && row.class_name !== tableClass) return false;
+      if (tableTerm && row.term_name !== tableTerm) return false;
       const passRate = Number(row.pass_rate || 0);
       if (tablePerformanceFilter === "pass_ge_60" && passRate < 60) return false;
       if (tablePerformanceFilter === "fail_lt_60" && passRate >= 60) return false;
@@ -155,7 +186,7 @@ export const AcademicsPage: React.FC = () => {
       }
       return true;
     });
-  }, [data, tableExam, tableSubject, tableDept, tableClass, tablePerformanceFilter, tableSearch]);
+  }, [data, tableExam, tableSubject, tableDept, tableClass, tableTerm, tablePerformanceFilter, tableSearch]);
 
   const paginatedTableData = useMemo(() => {
     const start = (currentPage - 1) * PAGE_SIZE;
@@ -177,7 +208,7 @@ export const AcademicsPage: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           <div className="lg:col-span-2 grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* Annual Academic Trend: 2 columns */}
-            <div className="card p-5 lg:col-span-2">
+            <div className="card p-3 lg:col-span-2">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <h3 className="font-bold">Annual Academic Trend</h3>
                 <p className="w-full text-xs text-text-muted">Line chart — compares average score (%) against pass rate (%) by academic year.</p>
@@ -225,7 +256,7 @@ export const AcademicsPage: React.FC = () => {
               />
             </div>
             {/* Average Score and Pass Rate: 2 columns */}
-            <div className="card p-5 lg:col-span-2">
+            <div className="card p-3 lg:col-span-2">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <h3 className="font-bold">Average Score and Pass Rate</h3>
                 <p className="w-full text-xs text-text-muted">Bar chart — compares average score (%) with pass rate (%) for each subject or exam.</p>
@@ -372,7 +403,7 @@ export const AcademicsPage: React.FC = () => {
       )}
 
       {/* 3. Academic Summary Table */}
-      <div className="card p-5">
+      <div className="card p-3">
         <div className="mb-2">
           <h3 className="font-bold">Examination & Subject Performance Summary</h3>
           <p className="text-text-muted text-xs">
@@ -388,7 +419,8 @@ export const AcademicsPage: React.FC = () => {
             setTableExam("");
             setTableSubject("");
             setTableDept("");
-            setTableClass("");
+            setTableClass(firstClass);
+            setTableTerm(latestTerm);
             setTablePerformanceFilter("");
             setTableSearch("");
           }}
@@ -433,6 +465,16 @@ export const AcademicsPage: React.FC = () => {
             />
           )}
 
+          {availableTerms.length > 0 && (
+            <InlineSelect
+              label="Term"
+              value={tableTerm}
+              options={availableTerms.map((term) => ({ label: term, value: term }))}
+              onChange={setTableTerm}
+              placeholder="All Terms"
+            />
+          )}
+
           <InlineSelect
             label="Pass Rate"
             value={tablePerformanceFilter}
@@ -463,30 +505,32 @@ export const AcademicsPage: React.FC = () => {
               <table className="dwbi-table">
                 <thead>
                   <tr>
-                    <th>Academic Year</th>
                     <th>Exam Name</th>
                     <th>Subject</th>
-                    <th>Department</th>
                     <th>Class</th>
-                    <th>Results Count</th>
                     <th>Average Score</th>
-                    <th>Pass Count</th>
-                    <th>Fail Count</th>
                     <th>Pass Rate</th>
                   </tr>
                 </thead>
                 <tbody>
                   {paginatedTableData.map((r, i) => (
-                    <tr key={i}>
-                      <td>{r.academic_year}</td>
+                    <tr
+                      key={i}
+                      tabIndex={0}
+                      aria-label={`View results details for ${r.examination_name}, ${r.subject_name}`}
+                      className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-border-focus"
+                      onClick={() => setSelectedRow(r)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          setSelectedRow(r);
+                        }
+                      }}
+                    >
                       <td><strong>{r.examination_name}</strong></td>
                       <td>{r.subject_name}</td>
-                      <td>{r.department_name}</td>
                       <td>{r.class_name}</td>
-                      <td>{r.results_count}</td>
                       <td><strong>{r.avg_percentage}%</strong></td>
-                      <td><span className="badge badge-success">{r.pass_count}</span></td>
-                      <td><span className="badge badge-danger">{r.fail_count}</span></td>
                       <td>
                         <span className={`badge ${Number(r.pass_rate) >= 60 ? "badge-success" : "badge-warning"}`}>
                           {r.pass_rate}%
@@ -508,6 +552,11 @@ export const AcademicsPage: React.FC = () => {
           </div>
         )}
       </div>
+      <DetailSidePanel
+        title={String(selectedRow?.examination_name || "Academic results")}
+        row={selectedRow}
+        onClose={() => setSelectedRow(null)}
+      />
     </div>
   );
 };

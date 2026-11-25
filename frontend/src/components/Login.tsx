@@ -83,7 +83,7 @@ export function LoginPage({ onLoginSuccess }: LoginPageProps) {
         onClick={toggleTheme}
         aria-label={`Switch to ${isDark ? "light" : "dark"} mode`}
         title={`Switch to ${isDark ? "light" : "dark"} mode`}
-        className="absolute right-5 top-5 z-20 flex h-10 w-10 items-center justify-center rounded-lg border border-border-color bg-bg-card text-text-muted shadow-sm transition-colors hover:bg-bg-muted hover:text-text-main"
+        className="absolute right-5 top-3 z-20 flex h-10 w-10 items-center justify-center rounded-lg border border-border-color bg-bg-card text-text-muted shadow-sm transition-colors hover:bg-bg-muted hover:text-text-main"
       >
         {isDark ? <Sun size={18} /> : <Moon size={18} />}
       </button>

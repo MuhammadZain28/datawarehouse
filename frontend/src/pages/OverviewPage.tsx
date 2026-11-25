@@ -118,7 +118,7 @@ export const OverviewPage: React.FC = () => {
 
   if (error || !data) {
     return (
-      <div className="p-5 bg-danger-bg text-danger rounded-sm">
+      <div className="p-3 bg-danger-bg text-danger rounded-sm">
         Failed to load overview: {error || "Unknown error"}
       </div>
     );
@@ -172,7 +172,7 @@ export const OverviewPage: React.FC = () => {
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-4 mb-4">
+      <div className="grid grid-cols-1 gap-3 mb-4">
         <div>
           <h1 className="text-2xl font-bold">Executive Overview Dashboard</h1>
           <p className="text-xs text-text-muted">High-level institutional KPIs, academic results, and financial trends.</p>
@@ -181,27 +181,23 @@ export const OverviewPage: React.FC = () => {
         <PageFilterBar
           title="Executive Overview Filters"
           description="Filter all high-level KPI summary cards and distribution charts across this dashboard."
-          showDateRange={true}
           />
         </div>
       <div className="grid grid-cols-3 gap-4">
 
         {/* Student Status Distribution */}
-        <div className="bg-bg-card rounded-lg p-4 shadow-md">
+        <div className="bg-bg-card rounded-lg p-3 shadow-md">
           <h3 className="font-bold mb-4">Student Status Distribution</h3>
-          <p className="text-xs text-text-muted mb-2">
-            Pie chart — student statuses are shown by color: active, graduated, inactive, and withdrawn.
-          </p>
           <ChartLegend
             className="mb-2"
             items={[
-              { label: "Indigo: Active", color: "var(--chart-primary)" },
-              { label: "Amber: Graduated", color: "var(--chart-amber)" },
-              { label: "Sky: Inactive", color: "var(--chart-sky)" },
-              { label: "Rose: Withdrawn", color: "var(--chart-rose)" },
+              { label: "Active", color: "var(--chart-primary)" },
+              { label: "Graduated", color: "var(--chart-amber)" },
+              { label: "Inactive", color: "var(--chart-sky)" },
+              { label: "Withdrawn", color: "var(--chart-rose)" },
             ]}
           />
-          <div className="w-full h-65 bg-primary-light rounded-md p-2">
+          <div className="w-full h-75 bg-primary-light rounded-md p-2">
             {studentStatusData.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
@@ -209,8 +205,8 @@ export const OverviewPage: React.FC = () => {
                     data={coloredData}
                     cx="50%"
                     cy="50%"
-                    innerRadius={55}
-                    outerRadius={85}
+                    innerRadius={65}
+                    outerRadius={90}
                     paddingAngle={4}
                     cornerRadius={8}
                     nameKey="name"
@@ -239,9 +235,9 @@ export const OverviewPage: React.FC = () => {
         </div>
 
         {/* KPI Cards Grid */}
-        <div className="bg-bg-card rounded-lg p-4 shadow-md grid grid-cols-2 gap-2">
+        <div className="bg-bg-card rounded-lg p-3 shadow-md grid grid-cols-2 gap-2">
           {/* 1. Student Population */}
-          <div className="bg-linear-to-br from-primary/80 to-primary rounded-md p-4 flex flex-col items-start justify-between shadow-sm">
+          <div className="bg-linear-to-br from-primary/80 to-primary rounded-md p-3 flex flex-col items-start justify-between shadow-sm">
             <div className="flex justify-between w-full">
               <span className="text-nowrap text-xs text-text-inverse">Active Students</span>
               <div className="w-4 h-4 text-text-inverse">
@@ -255,7 +251,7 @@ export const OverviewPage: React.FC = () => {
           </div>
 
           {/* 2. Attendance Rate */}
-          <div className="bg-bg-muted rounded-md p-4 flex flex-col items-start justify-between shadow-sm">
+          <div className="bg-bg-muted rounded-md p-3 flex flex-col items-start justify-between shadow-sm">
             <div className="flex justify-between w-full">
               <span className="text-nowrap text-xs">Attendance</span>
 
@@ -272,7 +268,7 @@ export const OverviewPage: React.FC = () => {
           </div>
 
           {/* 3. Academic Pass Rate */}
-          <div className="bg-bg-muted rounded-md p-4 flex flex-col items-start justify-between shadow-sm">
+          <div className="bg-bg-muted rounded-md p-3 flex flex-col items-start justify-between shadow-sm">
             <div className="flex justify-between w-full">
               <span className="text-nowrap text-xs">Exam Pass Rate</span>
 
@@ -287,7 +283,7 @@ export const OverviewPage: React.FC = () => {
           </div>
 
           {/* 4. Financial Collection */}
-          <div className="bg-bg-muted rounded-md p-4 flex flex-col items-start justify-between shadow-sm">
+          <div className="bg-bg-muted rounded-md p-3 flex flex-col items-start justify-between shadow-sm">
             <div className="flex justify-between w-full">
               <span className="text-nowrap text-xs">Collected Fees</span>
 
@@ -302,12 +298,12 @@ export const OverviewPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-bg-card rounded-lg p-4 shadow-md">
+        <div className="bg-bg-card rounded-lg p-3 shadow-md">
           <h3 className="font-bold">Total Fee Collections</h3>
-          <p className="text-xs text-text-muted mb-4">
-            Bar chart — compares total invoiced, collected, and outstanding values in Rs.
-          </p>
-          <div className="w-full h-65 bg-primary-light rounded-md p-2">
+          <span className="text-xs text-text-muted mb-4">
+            Total Invoiced, Collected, and Outstanding values
+          </span>
+          <div className="w-full h-65 bg-primary-light rounded-md p-2 my-2">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={financialData}
@@ -358,39 +354,40 @@ export const OverviewPage: React.FC = () => {
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <div className="flex gap-2 text-xs">
-            <span>Invoiced: {data.finance.total_invoiced}</span>
-            <span>Collected: {data.finance.total_collected}</span>
-            <span>Overdue:  {data.finance.total_outstanding}</span>
+          <div className="flex justify-between gap-2 text-xs">
+            <span className="text-xs text-text-muted flex flex-col">Invoiced: <strong>Rs. {data.finance.total_invoiced}</strong></span>
+            <span className="text-xs text-text-muted flex flex-col">Collected: <strong>Rs. {data.finance.total_collected}</strong></span>
+            <span className="text-xs text-text-muted flex flex-col">Overdue: <strong>Rs. {data.finance.total_outstanding}</strong></span>
           </div>
-          <ChartLegend
-            className="mt-2"
-            items={[{ label: "Indigo: Financial amount", color: "var(--chart-primary)" }]}
-          />
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-4 mt-6">
-        <div className="flex flex-col justify-between gap-4 bg-bg-card rounded-lg p-4 shadow-md">
+      <div className="grid grid-cols-3 gap-3 mt-6">
+        <div className="flex flex-col justify-between gap-3 bg-bg-card rounded-lg p-3 shadow-md">
           <div className="flex flex-col gap-4">
-            <div className="flex justify-start items-center gap-4">
+            <div className="flex justify-start items-center gap-2 mb-4">
               <div className="w-10.5 h-10.5 rounded-full bg-primary-light text-primary flex items-center justify-center dark:bg-primary-muted/30">
                 <ShieldCheck size={24} />
               </div>
-              <div className="font-bold text-base">
-                Data Integrity & Quality Health
+              <div>
+                <h3>
+                  Data Integrity & Quality Health
+                </h3>
+                <span className="text-xs text-text-muted">
+                  Ensure your data is accurate and reliable
+                </span>
               </div>
             </div>
 
             <span className={`grid place-self-end badge ${data.data_quality.unresolved_errors === 0 ? "badge-success" : "badge-warning"}`}>
               {data.data_quality.unresolved_errors === 0
                 ? "100% HEALTHY"
-                : `${data.data_quality.unresolved_errors} ISSUES PENDING`}
+                : `${data.data_quality.unresolved_errors} Issues Pending`}
             </span>
           </div>
 
           {/* Loading Progress */}
-          <div className="flex flex-col gap-4 rounded-md p-3 bg-bg-muted">
+          <div className="flex flex-col gap-3 rounded-md p-3 bg-bg-muted">
 
             <div className="text-xs">
               Total Staged Records : <strong>{data.data_quality.total_staged}</strong>
@@ -447,12 +444,12 @@ export const OverviewPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="bg-bg-card rounded-lg p-4 shadow-md col-span-2">
+        <div className="bg-bg-card rounded-lg p-3 shadow-md col-span-2">
           <h3 className="font-bold">Monthly Fee Collections</h3>
-          <p className="text-xs text-text-muted mb-4">
-            Line chart — compares collected fees month by month (month vs. Rs. collected).
-          </p>
-          <div className="w-full h-65 bg-primary-light rounded-md p-2">
+          <span className="text-xs text-text-muted text-center">
+            Compares collected fees month by month.
+          </span>
+          <div className="w-full h-65 bg-primary-light rounded-md p-2 my-2">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart
                 data={data.finance.monthly_fee_collections}
@@ -514,6 +511,9 @@ export const OverviewPage: React.FC = () => {
               </LineChart>
             </ResponsiveContainer>
           </div>
+          <span className="text-xs text-text-muted text-center block">
+            Month vs Fee Collections
+          </span>
         </div>
       </div>
     </>

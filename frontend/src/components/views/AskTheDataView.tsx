@@ -64,7 +64,7 @@ export const AskTheDataView: React.FC = () => {
   return (
     <div className="flex flex-col gap-6">
       {/* Search & Prompt Card */}
-      <div className="card p-5">
+      <div className="card p-3">
         <div className="flex items-center gap-2.5 mb-4">
           <Sparkles size={22} className="text-primary" />
           <h3 className="font-bold">Ask the Data (Natural Language School Analytics)</h3>
@@ -116,7 +116,7 @@ export const AskTheDataView: React.FC = () => {
 
       {/* Response Section */}
       {response && (
-        <div className="card p-5">
+        <div className="card p-3">
           {response.success ? (
             <div className="flex flex-col gap-4">
               <div className="flex flex-wrap justify-between items-start gap-2">
@@ -164,7 +164,7 @@ export const AskTheDataView: React.FC = () => {
               {/* Table of Results */}
               {response.rows && response.rows.length > 0 ? (
                 filteredRows.length === 0 ? (
-                  <div className="p-5 text-center text-text-muted">
+                  <div className="p-3 text-center text-text-muted">
                     No results match &quot;{searchQuery}&quot;.
                   </div>
                 ) : (
@@ -202,7 +202,7 @@ export const AskTheDataView: React.FC = () => {
                   </div>
                 )
               ) : (
-                <div className="p-5 text-center text-text-muted">
+                <div className="p-3 text-center text-text-muted">
                   Zero rows returned. No matching records found for this query.
                 </div>
               )}

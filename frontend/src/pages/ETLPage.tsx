@@ -241,7 +241,7 @@ export const ETLPage: React.FC = () => {
           {/* STAGE 1: SELECT ENTITY & FILE */}
           {stage === "select" && (
             <div className="flex flex-col gap-6">
-              <section className="rounded-xl border border-border-color bg-bg-card p-5 shadow-sm">
+              <section className="rounded-xl border border-border-color bg-bg-card p-3 shadow-sm">
                 <div className="mb-4 flex items-start gap-3">
                   <div className="rounded-lg bg-info-bg p-2 text-info"><Database size={20} /></div>
                   <div>
@@ -290,7 +290,7 @@ export const ETLPage: React.FC = () => {
 
           {/* STAGE 2: PREVIEW & MAP */}
           {stage === "preview" && uploadResult && (
-        <div className="flex flex-col gap-6 rounded-xl border border-border-color bg-bg-card p-5 shadow-sm">
+        <div className="flex flex-col gap-6 rounded-xl border border-border-color bg-bg-card p-3 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="mb-1 text-lg">Inspect headers & field mapping</h2>
@@ -391,7 +391,7 @@ export const ETLPage: React.FC = () => {
 
       {/* STAGE 3: VALIDATION RESULTS & REVIEW */}
       {stage === "validated" && validationResult && (
-        <div className="flex flex-col gap-6 rounded-xl border border-border-color bg-bg-card p-5 shadow-sm">
+        <div className="flex flex-col gap-6 rounded-xl border border-border-color bg-bg-card p-3 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="mb-1 text-lg">Data quality & validation review</h2>
@@ -556,7 +556,7 @@ export const ETLPage: React.FC = () => {
           <h2 className="mb-2 text-xl">ETL run & transformation succeeded!</h2>
           <p className="text-text-muted mb-6">{approveResult.message}</p>
 
-          <div className="mx-auto mb-6 max-w-[550px] rounded-lg border border-border-color bg-bg-muted p-5 text-left">
+          <div className="mx-auto mb-6 max-w-[550px] rounded-lg border border-border-color bg-bg-muted p-3 text-left">
             <div className="flex justify-between mb-2">
               <span>Inserted Records:</span>
               <strong>{approveResult.metrics.records_inserted}</strong>
@@ -605,7 +605,7 @@ export const ETLPage: React.FC = () => {
         const paginatedHistory = filteredHistory.slice((historyPage - 1) * PAGE_SIZE, historyPage * PAGE_SIZE);
 
         return (
-          <section className="rounded-xl border border-border-color bg-bg-card p-5 shadow-sm">
+          <section className="rounded-xl border border-border-color bg-bg-card p-3 shadow-sm">
             <div className="mb-4 flex items-start gap-3">
               <div className="rounded-lg bg-info-bg p-2 text-info"><Clock3 size={20} /></div>
               <div>
@@ -715,7 +715,7 @@ export const ETLPage: React.FC = () => {
         const paginatedReconciliations = filteredReconciliations.slice((reconcilePage - 1) * PAGE_SIZE, reconcilePage * PAGE_SIZE);
 
         return (
-          <section className="rounded-xl border border-border-color bg-bg-card p-5 shadow-sm">
+          <section className="rounded-xl border border-border-color bg-bg-card p-3 shadow-sm">
             <div className="mb-4 flex items-start gap-3">
               <div className="rounded-lg bg-success-bg p-2 text-success"><ListChecks size={20} /></div>
               <div>

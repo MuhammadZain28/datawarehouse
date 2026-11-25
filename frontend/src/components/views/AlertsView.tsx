@@ -3,6 +3,7 @@ import { Bell, RefreshCw, Check, CheckCheck, Sliders } from "lucide-react";
 import { api } from "../../api/client";
 import { SectionFilterBar, InlineSelect, InlineSearch } from "../Filters";
 import { Pagination } from "../common/Pagination";
+import { DetailSidePanel } from "../common/DetailSidePanel";
 
 export const AlertsView: React.FC = () => {
   const [alerts, setAlerts] = useState<any[]>([]);
@@ -11,6 +12,7 @@ export const AlertsView: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [evaluating, setEvaluating] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [selectedAlert, setSelectedAlert] = useState<any | null>(null);
 
   // Alerts Table Filters & Pagination
   const [alertSeverityFilter, setAlertSeverityFilter] = useState<string>("");
@@ -186,7 +188,7 @@ export const AlertsView: React.FC = () => {
       )}
 
       {/* Active Alerts Table */}
-      <div className="card p-5">
+      <div className="card p-3">
         <h3 className="font-bold mb-1">
           {statusFilter ? `${statusFilter.toUpperCase()} System Alerts` : "All System Alerts"}
         </h3>
@@ -244,37 +246,46 @@ export const AlertsView: React.FC = () => {
               <table className="dwbi-table">
                 <thead>
                   <tr>
+                    <th>Alert</th>
                     <th>Severity</th>
-                    <th>Rule Code</th>
-                    <th>Target Entity</th>
-                    <th>Message</th>
                     <th>Measured / Threshold</th>
                     <th>Status</th>
-                    <th>Detected At</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {paginatedAlerts.map((al) => (
-                    <tr key={al.alert_id}>
+                    <tr
+                      key={al.alert_id}
+                      tabIndex={0}
+                      aria-label={`View details for ${al.rule_code} alert`}
+                      className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-border-focus"
+                      onClick={() => setSelectedAlert(al)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          setSelectedAlert(al);
+                        }
+                      }}
+                    >
+                      <td><strong>{al.rule_code}</strong><div className="text-xs text-text-muted">{al.entity_type} ({al.entity_key})</div></td>
                       <td>
                         <span className={`badge ${al.severity === "critical" ? "badge-danger" : al.severity === "warning" ? "badge-warning" : "badge-info"}`}>
                           {al.severity.toUpperCase()}
                         </span>
                       </td>
-                      <td><code>{al.rule_code}</code></td>
-                      <td><strong>{al.entity_type} ({al.entity_key})</strong></td>
-                      <td className="max-w-[320px]">{al.message}</td>
                       <td><strong>{Number(al.measured_value).toFixed(1)}</strong> / {Number(al.threshold_value).toFixed(1)}</td>
                       <td><span className="badge badge-secondary">{al.status}</span></td>
-                      <td>{new Date(al.created_at).toLocaleString()}</td>
                       <td>
                         <div className="flex gap-1.5">
                           {al.status === "open" && (
                             <button
                               className="btn btn-secondary px-2 py-1 text-xs"
                               title="Acknowledge alert"
-                              onClick={() => handleAcknowledge(al.alert_id)}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                handleAcknowledge(al.alert_id);
+                              }}
                             >
                               <Check size={13} /> Ack
                             </button>
@@ -283,7 +294,10 @@ export const AlertsView: React.FC = () => {
                             <button
                               className="btn btn-primary px-2 py-1 text-xs"
                               title="Resolve alert"
-                              onClick={() => handleResolve(al.alert_id)}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                handleResolve(al.alert_id);
+                              }}
                             >
                               <CheckCheck size={13} /> Resolve
                             </button>
@@ -307,7 +321,7 @@ export const AlertsView: React.FC = () => {
       </div>
 
       {/* Alert Rules & Thresholds Config Table */}
-      <div className="card p-5">
+      <div className="card p-3">
         <div className="flex items-center gap-2 mb-1">
           <Sliders size={18} className="text-primary" />
           <h3 className="font-bold">Analytical Alert Rules & Sensitivity Thresholds</h3>
@@ -402,6 +416,11 @@ export const AlertsView: React.FC = () => {
           onPageChange={setRulePage}
         />
       </div>
+      <DetailSidePanel
+        title={selectedAlert?.rule_code || "Alert"}
+        row={selectedAlert}
+        onClose={() => setSelectedAlert(null)}
+      />
     </div>
   );
 };

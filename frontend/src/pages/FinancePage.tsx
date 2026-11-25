@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { api } from "../api/client";
 import { useDashboardFilters } from "../context/DashboardFilterContext";
 import { CircleDollarSign, Landmark, ReceiptText, TriangleAlert } from "lucide-react";
@@ -18,6 +18,7 @@ import {
 import { PageFilterBar, SectionFilterBar, InlineSelect, InlineSearch } from "../components/Filters";
 import { Pagination } from "../components/common/Pagination";
 import { ChartLegend } from "../components/common/ChartLegend";
+import { DetailSidePanel } from "../components/common/DetailSidePanel";
 
 const PIE_COLORS = {
   "Cash": "var(--chart-primary)",
@@ -53,10 +54,13 @@ export const FinancePage: React.FC = () => {
   const [summaryPage, setSummaryPage] = useState<number>(1);
 
   // Table 2: Monthly Collections Table filter & pagination states
+  const [monthlyMonthFilter, setMonthlyMonthFilter] = useState<string>("");
   const [monthlyMethodFilter, setMonthlyMethodFilter] = useState<string>("");
   const [monthlyLateFilter, setMonthlyLateFilter] = useState<string>("");
   const [monthlySearch, setMonthlySearch] = useState<string>("");
   const [monthlyPage, setMonthlyPage] = useState<number>(1);
+  const [selectedDetail, setSelectedDetail] = useState<{ title: string; row: Record<string, unknown> } | null>(null);
+  const monthDefaultInitialized = useRef(false);
 
   const PAGE_SIZE = 20;
 
@@ -74,7 +78,7 @@ export const FinancePage: React.FC = () => {
 
   useEffect(() => {
     setMonthlyPage(1);
-  }, [filters, monthlyMethodFilter, monthlyLateFilter, monthlySearch]);
+  }, [filters, monthlyMonthFilter, monthlyMethodFilter, monthlyLateFilter, monthlySearch]);
 
   // Unique options for filters
   const availableYears = useMemo(() => {
@@ -93,6 +97,31 @@ export const FinancePage: React.FC = () => {
     const methods = Array.from(new Set(finance.monthly_collections.map((r) => r.payment_method).filter(Boolean) as string[]));
     return methods.sort();
   }, [finance.monthly_collections]);
+
+  const availableMonths = useMemo(() => {
+    const monthNumbers: Record<string, number> = {
+      january: 1, february: 2, march: 3, april: 4, may: 5, june: 6,
+      july: 7, august: 8, september: 9, october: 10, november: 11, december: 12,
+    };
+    return Array.from(new Set(finance.monthly_collections
+      .filter((row) => row.month_name && row.calendar_year)
+      .map((row) => `${row.month_name} ${row.calendar_year}`)))
+      .sort((a, b) => {
+        const [monthA, yearA] = a.split(" ");
+        const [monthB, yearB] = b.split(" ");
+        return Number(yearB) - Number(yearA)
+          || (monthNumbers[monthB.toLowerCase()] || 0) - (monthNumbers[monthA.toLowerCase()] || 0);
+      });
+  }, [finance.monthly_collections]);
+  const latestMonth = availableMonths[0] || "";
+
+  useEffect(() => {
+    if (!availableMonths.length) return;
+    if (!monthDefaultInitialized.current || (monthlyMonthFilter && !availableMonths.includes(monthlyMonthFilter))) {
+      setMonthlyMonthFilter(latestMonth);
+      monthDefaultInitialized.current = true;
+    }
+  }, [availableMonths, latestMonth, monthlyMonthFilter]);
 
   // 1. Chart 1 Data: Invoiced vs Collected
   const chartData = useMemo(() => {
@@ -186,6 +215,9 @@ export const FinancePage: React.FC = () => {
   // 5. Filtered & Paginated Monthly Collections Table Data
   const filteredMonthly = useMemo(() => {
     return finance.monthly_collections.filter((row) => {
+      if (monthlyMonthFilter && `${row.month_name} ${row.calendar_year}` !== monthlyMonthFilter) {
+        return false;
+      }
       if (monthlyMethodFilter && String(row.payment_method).toLowerCase() !== monthlyMethodFilter.toLowerCase()) {
         return false;
       }
@@ -200,7 +232,7 @@ export const FinancePage: React.FC = () => {
       }
       return true;
     });
-  }, [finance.monthly_collections, monthlyMethodFilter, monthlyLateFilter, monthlySearch]);
+  }, [finance.monthly_collections, monthlyMonthFilter, monthlyMethodFilter, monthlyLateFilter, monthlySearch]);
 
   const paginatedMonthly = useMemo(() => {
     const start = (monthlyPage - 1) * PAGE_SIZE;
@@ -212,10 +244,9 @@ export const FinancePage: React.FC = () => {
       {/* 1. Global Page-Level Filter Bar */}
       <PageFilterBar
         title="Finance Analytics Filters"
-        description="Filter invoice balances, revenue collections, and transaction streams across this page by academic year, department, and date range."
+        description="Filter invoice balances, revenue collections, and transaction streams across this page by academic year and department."
         availableYears={availableYears}
         availableDepts={availableDepts}
-        showDateRange={true}
       />
 
       {/* 2. Visual Charts with Chart Filters */}
@@ -244,7 +275,7 @@ export const FinancePage: React.FC = () => {
               <span className="text-xs text-text-muted">Overdue invoices</span>
             </div>
           </div>
-          <div className="card p-5 lg:col-span-2">
+          <div className="card p-3 lg:col-span-2">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h3 className="font-bold">Invoiced vs Collected</h3>
               <p className="w-full text-xs text-text-muted">Bar chart — compares invoiced amount with collected amount by department, class, or academic year.</p>
@@ -302,7 +333,7 @@ export const FinancePage: React.FC = () => {
       {finance.monthly_collections.length > 0 && (
         <div className="grid gap-6 grid-cols-3">
           {/* Monthly Trend Chart */}
-          <div className="card p-5 col-span-2">
+          <div className="card p-3 col-span-2">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h3 className="font-bold">Monthly Collection Trend</h3>
               <p className="w-full text-xs text-text-muted">Line chart — compares monthly collected fees (month vs. Rs. collected).</p>
@@ -346,7 +377,7 @@ export const FinancePage: React.FC = () => {
           </div>
 
           {/* Collections by Payment Method */}
-          <div className="card p-5">
+          <div className="card p-3">
             <h3 className="font-bold mb-4">Collections by Payment Method</h3>
             <p className="text-xs text-text-muted mb-3">Pie chart — Indigo is Cash, Charcoal is Online/Bank/Card, and Amber is Unknown.</p>
             <div className="analytics-chart">
@@ -393,7 +424,7 @@ export const FinancePage: React.FC = () => {
       )}
 
       {/* 3. Fee Summary Table */}
-      <div className="card p-5">
+      <div className="card p-3">
         <h3 className="font-bold mb-1">Fee Invoiced vs Collected by Department & Class</h3>
         <p className="text-text-muted text-xs mb-4">Billing balances, receipts, and overdue tracking by class section.</p>
 
@@ -446,32 +477,32 @@ export const FinancePage: React.FC = () => {
                 <thead>
                   <tr>
                     <th>Academic Year</th>
-                    <th>Department</th>
                     <th>Class</th>
-                    <th>Invoices</th>
-                    <th>Total Invoiced</th>
-                    <th>Total Collected</th>
-                    <th>Overdue Balance</th>
-                    <th>Overdue Invoices</th>
+                    <th>Invoiced</th>
+                    <th>Collected</th>
+                    <th>Outstanding</th>
                   </tr>
                 </thead>
                 <tbody>
                   {paginatedSummary.map((row, i) => (
-                    <tr key={i}>
+                    <tr
+                      key={i}
+                      tabIndex={0}
+                      aria-label={`View fee summary details for ${row.class_name || row.department_name}`}
+                      className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-border-focus"
+                      onClick={() => setSelectedDetail({ title: row.class_name || row.department_name || row.academic_year, row })}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          setSelectedDetail({ title: row.class_name || row.department_name || row.academic_year, row });
+                        }
+                      }}
+                    >
                       <td>{row.academic_year}</td>
-                      <td>{row.department_name}</td>
                       <td><strong>{row.class_name}</strong></td>
-                      <td>{row.invoice_count}</td>
                       <td>${Number(row.total_invoiced).toLocaleString()}</td>
                       <td><strong className="text-success">${Number(row.total_collected).toLocaleString()}</strong></td>
                       <td><strong className={Number(row.total_outstanding) > 0 ? "text-danger" : "text-text-main"}>${Number(row.total_outstanding).toLocaleString()}</strong></td>
-                      <td>
-                        {row.overdue_invoices > 0 ? (
-                          <span className="badge badge-danger">{row.overdue_invoices} Overdue</span>
-                        ) : (
-                          <span className="badge badge-success">0</span>
-                        )}
-                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -490,7 +521,7 @@ export const FinancePage: React.FC = () => {
       </div>
 
       {/* 4. Monthly Collections Table */}
-      <div className="card p-5">
+      <div className="card p-3">
         <h3 className="font-bold mb-1">Monthly Collections by Payment Method</h3>
         <p className="text-text-muted text-xs mb-4">Historical receipt breakdown by payment channel and transaction timeliness.</p>
 
@@ -499,11 +530,22 @@ export const FinancePage: React.FC = () => {
           title="Filter Payment Transactions"
           scopeLabel="TABLE FILTER"
           onReset={() => {
+            setMonthlyMonthFilter(latestMonth);
             setMonthlyMethodFilter("");
             setMonthlyLateFilter("");
             setMonthlySearch("");
           }}
         >
+          {availableMonths.length > 0 && (
+            <InlineSelect
+              label="Month"
+              value={monthlyMonthFilter}
+              options={availableMonths.map((month) => ({ label: month, value: month }))}
+              onChange={setMonthlyMonthFilter}
+              placeholder="All Months"
+            />
+          )}
+
           {availableMethods.length > 0 && (
             <InlineSelect
               label="Payment Method"
@@ -542,28 +584,28 @@ export const FinancePage: React.FC = () => {
                 <thead>
                   <tr>
                     <th>Month</th>
-                    <th>Academic Year</th>
                     <th>Payment Method</th>
-                    <th>Transactions</th>
                     <th>Amount Collected</th>
-                    <th>Late Payments</th>
                   </tr>
                 </thead>
                 <tbody>
                   {paginatedMonthly.map((m, i) => (
-                    <tr key={i}>
+                    <tr
+                      key={i}
+                      tabIndex={0}
+                      aria-label={`View collection details for ${m.month_name} ${m.calendar_year}`}
+                      className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-border-focus"
+                      onClick={() => setSelectedDetail({ title: `${m.month_name} ${m.calendar_year}`, row: m })}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          setSelectedDetail({ title: `${m.month_name} ${m.calendar_year}`, row: m });
+                        }
+                      }}
+                    >
                       <td><strong>{m.month_name} {m.calendar_year}</strong></td>
-                      <td>{m.academic_year}</td>
                       <td><span className="badge badge-info">{m.payment_method.toUpperCase()}</span></td>
-                      <td>{m.payment_count}</td>
                       <td><strong>${Number(m.amount_collected).toLocaleString()}</strong></td>
-                      <td>
-                        {m.late_payments > 0 ? (
-                          <span className="badge badge-warning">{m.late_payments} Late</span>
-                        ) : (
-                          <span className="badge badge-success">0</span>
-                        )}
-                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -580,6 +622,11 @@ export const FinancePage: React.FC = () => {
           </div>
         )}
       </div>
+      <DetailSidePanel
+        title={selectedDetail?.title || "Financial details"}
+        row={selectedDetail?.row || null}
+        onClose={() => setSelectedDetail(null)}
+      />
     </div>
   );
 };

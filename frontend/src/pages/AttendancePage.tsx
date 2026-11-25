@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { CalendarCheck, Clock3, ShieldAlert, Users } from "lucide-react";
 import { api } from "../api/client";
 import { useDashboardFilters } from "../context/DashboardFilterContext";
@@ -6,6 +6,7 @@ import { CartesianGrid, Line, LineChart, Pie, PieChart, ResponsiveContainer, Too
 import { PageFilterBar, SectionFilterBar, InlineSelect, InlineSearch } from "../components/Filters";
 import { Pagination } from "../components/common/Pagination";
 import { ChartLegend } from "../components/common/ChartLegend";
+import { DetailSidePanel } from "../components/common/DetailSidePanel";
 
 export const AttendancePage: React.FC = () => {
   const [attendance, setAttendance] = useState<{ monthly_trends: any[]; at_risk_students: any[] }>({
@@ -30,6 +31,8 @@ export const AttendancePage: React.FC = () => {
   const [trendRateFilter, setTrendRateFilter] = useState<string>("");
   const [trendSearch, setTrendSearch] = useState<string>("");
   const [trendPage, setTrendPage] = useState<number>(1);
+  const [selectedDetail, setSelectedDetail] = useState<{ title: string; row: Record<string, unknown> } | null>(null);
+  const monthDefaultInitialized = useRef(false);
 
   const PAGE_SIZE = 20;
 
@@ -63,11 +66,28 @@ export const AttendancePage: React.FC = () => {
   }, [attendance]);
 
   const availableMonths = useMemo(() => {
-    const months = Array.from(
-      new Set(attendance.monthly_trends.map((r) => `${r.month_name} ${r.calendar_year}`).filter(Boolean))
-    );
-    return months;
+    const monthNumbers: Record<string, number> = {
+      january: 1, february: 2, march: 3, april: 4, may: 5, june: 6,
+      july: 7, august: 8, september: 9, october: 10, november: 11, december: 12,
+    };
+    return Array.from(new Set(attendance.monthly_trends
+      .filter((r) => r.month_name && r.calendar_year)
+      .map((r) => `${r.month_name} ${r.calendar_year}`)))
+      .sort((a, b) => {
+        const [monthA, yearA] = a.split(" ");
+        const [monthB, yearB] = b.split(" ");
+        return Number(yearB) - Number(yearA)
+          || (monthNumbers[monthB.toLowerCase()] || 0) - (monthNumbers[monthA.toLowerCase()] || 0);
+      });
   }, [attendance.monthly_trends]);
+
+  const latestMonth = availableMonths[0] || "";
+  useEffect(() => {
+    if (!monthDefaultInitialized.current && latestMonth) {
+      setTrendMonth(latestMonth);
+      monthDefaultInitialized.current = true;
+    }
+  }, [latestMonth]);
 
   // 1. Chart Data
   const chartData = useMemo(() => {
@@ -163,16 +183,15 @@ export const AttendancePage: React.FC = () => {
       {/* 1. Global Page-Level Filter Bar */}
       <PageFilterBar
         title="Attendance Filters"
-        description="Filter all attendance trends, at-risk alerts, and classroom session records by academic year, department, and date range."
+        description="Filter all attendance trends, at-risk alerts, and classroom session records by academic year and department."
         availableYears={availableYears}
         availableDepts={availableDepts}
-        showDateRange={true}
       />
 
       {/* 2. Monthly Trend Chart with Chart Filter */}
       {attendance.monthly_trends.length > 0 && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          <div className="card p-5 lg:col-span-2">
+          <div className="card p-3 lg:col-span-2">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h3 className="font-bold">Monthly Attendance Trend</h3>
               <p className="w-full text-xs text-text-muted">Line chart — compares attendance rate or session counts across months (month vs. selected value).</p>
@@ -273,7 +292,7 @@ export const AttendancePage: React.FC = () => {
       )}
 
       {/* 3. At-Risk Students Table */}
-      <div className="card border-l-4 border-danger p-5">
+      <div className="card border-l-4 border-danger p-3">
         <div className="flex items-center gap-2.5 mb-2">
           <ShieldAlert size={20} className="text-danger" />
           <h3 className="font-bold text-danger">At-Risk Students (Attendance &lt; {riskThreshold}%)</h3>
@@ -334,26 +353,28 @@ export const AttendancePage: React.FC = () => {
               <table className="dwbi-table">
                 <thead>
                   <tr>
-                    <th>Student Number</th>
-                    <th>Student Name</th>
-                    <th>Department</th>
+                    <th>Student</th>
                     <th>Class</th>
-                    <th>Scheduled</th>
-                    <th>Attended</th>
-                    <th>Absences</th>
                     <th>Attendance Rate</th>
                   </tr>
                 </thead>
                 <tbody>
                   {paginatedRiskStudents.map((st, i) => (
-                    <tr key={i}>
-                      <td><code>{st.student_number}</code></td>
-                      <td><strong>{st.student_name}</strong></td>
-                      <td>{st.department_name}</td>
+                    <tr
+                      key={i}
+                      tabIndex={0}
+                      aria-label={`View attendance details for ${st.student_name}`}
+                      className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-border-focus"
+                      onClick={() => setSelectedDetail({ title: st.student_name || st.student_number, row: st })}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          setSelectedDetail({ title: st.student_name || st.student_number, row: st });
+                        }
+                      }}
+                    >
+                      <td><strong>{st.student_name}</strong><span className="ml-2 text-xs text-text-muted">{st.student_number}</span></td>
                       <td>{st.class_name}</td>
-                      <td>{st.sessions_scheduled}</td>
-                      <td>{st.sessions_attended}</td>
-                      <td><span className="badge badge-danger">{st.sessions_absent}</span></td>
                       <td><span className="badge badge-danger">{st.attendance_rate}%</span></td>
                     </tr>
                   ))}
@@ -373,7 +394,7 @@ export const AttendancePage: React.FC = () => {
       </div>
 
       {/* 4. Monthly Attendance by Class & Department Table */}
-      <div className="card p-5">
+      <div className="card p-3">
         <h3 className="font-bold mb-1">Monthly Attendance by Class & Department</h3>
         <p className="text-text-muted text-xs mb-4">Detailed attendance aggregates across academic departments and class levels.</p>
 
@@ -382,7 +403,7 @@ export const AttendancePage: React.FC = () => {
           title="Filter Monthly Attendance"
           scopeLabel="TABLE FILTER"
           onReset={() => {
-            setTrendMonth("");
+            setTrendMonth(latestMonth);
             setTrendDept("");
             setTrendRateFilter("");
             setTrendSearch("");
@@ -436,28 +457,28 @@ export const AttendancePage: React.FC = () => {
               <table className="dwbi-table">
                 <thead>
                   <tr>
-                    <th>Academic Year</th>
-                    <th>Month</th>
-                    <th>Department</th>
+                    <th>Period</th>
                     <th>Class</th>
-                    <th>Scheduled</th>
-                    <th>Present</th>
-                    <th>Late</th>
-                    <th>Absent</th>
                     <th>Attendance Rate</th>
                   </tr>
                 </thead>
                 <tbody>
                   {paginatedTrends.map((m, i) => (
-                    <tr key={i}>
-                      <td>{m.academic_year}</td>
+                    <tr
+                      key={i}
+                      tabIndex={0}
+                      aria-label={`View attendance details for ${m.month_name} ${m.calendar_year}, ${m.class_name || m.department_name}`}
+                      className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-border-focus"
+                      onClick={() => setSelectedDetail({ title: `${m.month_name} ${m.calendar_year}`, row: m })}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          setSelectedDetail({ title: `${m.month_name} ${m.calendar_year}`, row: m });
+                        }
+                      }}
+                    >
                       <td><strong>{m.month_name} {m.calendar_year}</strong></td>
-                      <td>{m.department_name}</td>
                       <td>{m.class_name}</td>
-                      <td>{m.sessions_scheduled}</td>
-                      <td>{m.sessions_present}</td>
-                      <td>{m.sessions_late}</td>
-                      <td>{m.sessions_absent}</td>
                       <td>
                         <span className={`badge ${Number(m.attendance_rate) >= 75 ? "badge-success" : "badge-danger"}`}>
                           {m.attendance_rate}%
@@ -479,6 +500,11 @@ export const AttendancePage: React.FC = () => {
           </div>
         )}
       </div>
+      <DetailSidePanel
+        title={selectedDetail?.title || "Attendance"}
+        row={selectedDetail?.row || null}
+        onClose={() => setSelectedDetail(null)}
+      />
     </div>
   );
 };

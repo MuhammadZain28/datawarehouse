@@ -470,7 +470,7 @@ export const ETLPipelineView: React.FC = () => {
               <h2 className="font-bold mb-2">ETL Run & Transformation Succeeded!</h2>
               <p className="text-text-muted mb-6">{approveResult.message}</p>
 
-              <div className="max-w-[550px] mx-auto text-left bg-bg-muted p-5 rounded-md mb-6">
+              <div className="max-w-[550px] mx-auto text-left bg-bg-muted p-3 rounded-md mb-6">
                 <div className="flex justify-between mb-2">
                   <span>Inserted Records:</span>
                   <strong>{approveResult.metrics.records_inserted}</strong>
@@ -519,7 +519,7 @@ export const ETLPipelineView: React.FC = () => {
         const paginatedHistory = filteredHistory.slice((historyPage - 1) * PAGE_SIZE, historyPage * PAGE_SIZE);
 
         return (
-          <div className="card p-5">
+          <div className="card p-3">
             <h3 className="font-bold mb-2">Import Files History</h3>
             <SectionFilterBar
               title="Filter History"
@@ -626,7 +626,7 @@ export const ETLPipelineView: React.FC = () => {
         const paginatedReconcile = filteredReconcile.slice((reconcilePage - 1) * PAGE_SIZE, reconcilePage * PAGE_SIZE);
 
         return (
-          <div className="card p-5">
+          <div className="card p-3">
             <h3 className="font-bold mb-2">Source vs Destination Reconciliation Log</h3>
             <SectionFilterBar
               title="Filter Reconciliation"

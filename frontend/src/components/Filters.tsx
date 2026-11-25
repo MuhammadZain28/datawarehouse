@@ -20,19 +20,42 @@ type PageFilterBarProps = {
   description?: string;
   availableYears?: string[];
   availableDepts?: string[];
-  showDateRange?: boolean;
   className?: string;
 };
 
 export const PageFilterBar: React.FC<PageFilterBarProps> = ({
   availableYears = [],
   availableDepts = [],
-  showDateRange = false,
   className = "",
 }) => {
-  const { filters, setDraftFilter, applyFilters, clearFilters } = useDashboardFilters();
+  const {
+    filters,
+    availableYears: sharedYears,
+    availableDepts: sharedDepts,
+    initializeDefaults,
+    setFilter,
+    clearFilters,
+  } = useDashboardFilters();
+  const years = sharedYears.length > 0 ? sharedYears : availableYears;
+  const depts = sharedDepts.length > 0 ? sharedDepts : availableDepts;
 
-  const hasActiveFilters = Object.values(filters).some((v) => Boolean(v));
+  const sortYears = (years: string[]) =>
+    [...new Set(years)].sort((a, b) => {
+      const yearA = Number(a.match(/\d{4}/)?.[0] || 0);
+      const yearB = Number(b.match(/\d{4}/)?.[0] || 0);
+      return yearB - yearA || b.localeCompare(a, undefined, { numeric: true });
+    });
+  const sortLabels = (labels: string[]) =>
+    [...new Set(labels)].sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }));
+
+  React.useEffect(() => {
+    const defaults: Partial<DashboardFilters> = {};
+    const latestYear = sortYears(years)[0];
+    if (latestYear) defaults.academic_year = latestYear;
+    initializeDefaults(defaults);
+  }, [years, initializeDefaults]);
+
+  const hasActiveFilters = Boolean(filters.academic_year || filters.department);
 
   return (
     <div className={`${className}`}>
@@ -47,22 +70,18 @@ export const PageFilterBar: React.FC<PageFilterBarProps> = ({
           </button>
         )}
 
-      <div className="grid grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 gap-3">
         {/* Academic Year Filter */}
         <div className="flex flex-col gap-1">
           <label className="text-[11px] font-semibold text-text-muted">Academic Year</label>
-          {availableYears.length > 0 ? (
+          {years.length > 0 ? (
             <select
               value={filters.academic_year || ""}
-              onChange={(e) => {
-                setDraftFilter("academic_year", e.target.value);
-                // Apply immediately for page-level dropdown
-                setTimeout(() => applyFilters(), 0);
-              }}
+              onChange={(e) => setFilter("academic_year", e.target.value)}
               className="h-9 w-full rounded-sm shadow-md bg-bg-card px-2.5 text-xs text-text-main focus:border-border-focus focus:outline-none"
             >
               <option value="">All Academic Years</option>
-              {availableYears.map((yr) => (
+              {sortYears(years).map((yr) => (
                 <option key={yr} value={yr}>
                   {yr}
                 </option>
@@ -73,8 +92,7 @@ export const PageFilterBar: React.FC<PageFilterBarProps> = ({
               type="text"
               value={filters.academic_year || ""}
               placeholder="e.g. 2025-2026"
-              onChange={(e) => setDraftFilter("academic_year", e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && applyFilters()}
+              onChange={(e) => setFilter("academic_year", e.target.value)}
               className="h-9 w-full rounded-sm shadow-md bg-bg-card px-2.5 text-xs text-text-main focus:border-border-focus focus:outline-none"
             />
           )}
@@ -83,17 +101,14 @@ export const PageFilterBar: React.FC<PageFilterBarProps> = ({
         {/* Department Filter */}
         <div className="flex flex-col gap-1">
           <label className="text-[11px] font-semibold text-text-muted">Department</label>
-          {availableDepts.length > 0 ? (
+          {depts.length > 0 ? (
             <select
               value={filters.department || ""}
-              onChange={(e) => {
-                setDraftFilter("department", e.target.value);
-                setTimeout(() => applyFilters(), 0);
-              }}
+              onChange={(e) => setFilter("department", e.target.value)}
               className="h-9 w-full rounded-sm shadow-md bg-bg-card px-2.5 text-xs text-text-main focus:border-border-focus focus:outline-none"
             >
               <option value="">All Departments</option>
-              {availableDepts.map((d) => (
+              {sortLabels(depts).map((d) => (
                 <option key={d} value={d}>
                   {d}
                 </option>
@@ -104,42 +119,12 @@ export const PageFilterBar: React.FC<PageFilterBarProps> = ({
               type="text"
               value={filters.department || ""}
               placeholder="All Departments"
-              onChange={(e) => setDraftFilter("department", e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && applyFilters()}
+              onChange={(e) => setFilter("department", e.target.value)}
               className="h-9 w-full rounded-sm shadow-md bg-bg-card px-2.5 text-xs text-text-main focus:border-border-focus focus:outline-none"
             />
           )}
         </div>
 
-        {/* Date From & Date To */}
-        {showDateRange && (
-          <>
-            <div className="flex flex-col gap-1">
-              <label className="text-[11px] font-semibold text-text-muted">From Date</label>
-              <input
-                type="date"
-                value={filters.date_from || ""}
-                onChange={(e) => {
-                  setDraftFilter("date_from", e.target.value);
-                  setTimeout(() => applyFilters(), 0);
-                }}
-                className="h-9 w-full rounded-sm shadow-md bg-bg-card px-2.5 text-xs text-text-main focus:border-border-focus focus:outline-none"
-              />
-            </div>
-            <div className="flex flex-col gap-1">
-              <label className="text-[11px] font-semibold text-text-muted">To Date</label>
-              <input
-                type="date"
-                value={filters.date_to || ""}
-                onChange={(e) => {
-                  setDraftFilter("date_to", e.target.value);
-                  setTimeout(() => applyFilters(), 0);
-                }}
-                className="h-9 w-full rounded-sm shadow-md bg-bg-card px-2.5 text-xs text-text-main focus:border-border-focus focus:outline-none"
-              />
-            </div>
-          </>
-        )}
       </div>
     </div>
   );

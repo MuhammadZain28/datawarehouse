@@ -53,7 +53,7 @@ export const ExecutiveOverviewView: React.FC = () => {
 
   if (error || !data) {
     return (
-      <div className="p-5 bg-danger-bg text-danger rounded-sm">
+      <div className="p-3 bg-danger-bg text-danger rounded-sm">
         Failed to load overview: {error || "Unknown error"}
       </div>
     );
@@ -72,7 +72,6 @@ export const ExecutiveOverviewView: React.FC = () => {
       <PageFilterBar
         title="Executive Overview Filters"
         description="Filter institutional KPIs and cross-sectional status distribution across the school."
-        showDateRange={true}
       />
       {/* KPI Cards Grid */}
       <div className="kpi-grid">

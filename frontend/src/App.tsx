@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Routes, Route, Outlet, Navigate } from "react-router-dom";
 
 import { api } from "./api/client";
@@ -18,11 +18,51 @@ import { DataQualityPage } from "./pages/DataQualityPage";
 import { ReportsView } from "./components/views/ReportsView";
 import { AlertsView } from "./components/views/AlertsView";
 import { AskTheDataView } from "./components/views/AskTheDataView";
-import { DashboardFilterProvider } from "./context/DashboardFilterContext";
+import { DashboardFilterProvider, useDashboardFilters } from "./context/DashboardFilterContext";
 
 interface Admin {
   username: string;
   [key: string]: unknown;
+}
+
+function DashboardFilterDefaults() {
+  const { initializeDefaults, setAvailableFilterOptions } = useDashboardFilters();
+  const started = useRef(false);
+
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+
+    api.getStudentsAnalytics({})
+      .then((students) => {
+        const years = Array.from(new Set(students.map((row: any) => row.academic_year).filter(Boolean)));
+        const latestYear = [...years].sort((a, b) => {
+          const yearA = Number(String(a).match(/\d{4}/)?.[0] || 0);
+          const yearB = Number(String(b).match(/\d{4}/)?.[0] || 0);
+          return yearB - yearA || String(b).localeCompare(String(a), undefined, { numeric: true });
+        })[0];
+        const latestYearRows = students.filter((row: any) => row.academic_year === latestYear);
+        const firstClass = Array.from(new Set(latestYearRows
+          .map((row: any) => row.class_name)
+          .filter(Boolean)))
+          .sort((a: string, b: string) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }))[0];
+        const defaultDepartment = Array.from(new Set(latestYearRows
+          .filter((row: any) => row.class_name === firstClass)
+          .map((row: any) => row.department_name)
+          .filter(Boolean)))
+          .sort((a: string, b: string) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }))[0];
+        const depts = Array.from(new Set(students.map((row: any) => row.department_name).filter(Boolean)));
+
+        setAvailableFilterOptions(years, depts, firstClass || "");
+        initializeDefaults({
+          academic_year: latestYear,
+          department: defaultDepartment,
+        });
+      })
+      .catch((err) => console.error("Could not load default dashboard filter options", err));
+  }, [initializeDefaults, setAvailableFilterOptions]);
+
+  return null;
 }
 
 /** Restores the session on startup and exposes login/logout handlers. */
@@ -83,6 +123,7 @@ function Layout() {
 
   return (
     <div className="min-h-screen bg-bg-main">
+      <DashboardFilterDefaults />
       <Header admin={admin} onLogout={handleLogout} />
       <Sidebar
         admin={admin}

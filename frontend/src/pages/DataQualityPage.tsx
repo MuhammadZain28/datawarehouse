@@ -6,6 +6,7 @@ import { useDashboardFilters } from "../context/DashboardFilterContext";
 import { PageFilterBar, SectionFilterBar, InlineSelect, InlineSearch } from "../components/Filters";
 import { Pagination } from "../components/common/Pagination";
 import { ChartLegend } from "../components/common/ChartLegend";
+import { DetailSidePanel } from "../components/common/DetailSidePanel";
 
 const QUALITY_COLORS = ["var(--chart-secondary)", "var(--color-primary)"];
 
@@ -16,6 +17,7 @@ export const DataQualityPage: React.FC = () => {
   });
   const [loading, setLoading] = useState(true);
   const [repairing, setRepairing] = useState<any | null>(null);
+  const [selectedRejection, setSelectedRejection] = useState<any | null>(null);
   const [repairPayload, setRepairPayload] = useState("");
   const [repairResult, setRepairResult] = useState<any | null>(null);
   const [repairError, setRepairError] = useState<string | null>(null);
@@ -183,7 +185,6 @@ export const DataQualityPage: React.FC = () => {
       <PageFilterBar
         title="Data Quality & Integrity Filters"
         description="Filter rejection audits and staging exception logs across the system by academic year and department."
-        showDateRange={true}
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -191,7 +192,7 @@ export const DataQualityPage: React.FC = () => {
         {qualityStatus.length > 0 && (
           <>
           
-            <div className="grid grid-cols-2 gap-3 col-span-2 bg-bg-card p-5 shadow-md rounded-lg">
+            <div className="grid grid-cols-2 gap-3 col-span-2 bg-bg-card p-3 shadow-md rounded-lg">
               <div className="bg-linear-to-br from-primary/80 to-primary rounded-md p-4 flex flex-col justify-between">
                 <div className="flex justify-between w-full"><span className="text-xs text-text-inverse">Health Score</span><ShieldCheck size={20} className="text-text-inverse" /></div>
                 <span className="text-2xl font-bold text-text-inverse">{qualityKpis.health.toFixed(1)}%</span>
@@ -213,7 +214,7 @@ export const DataQualityPage: React.FC = () => {
                 <span className="text-xs text-text-muted">Needs attention</span>
               </div>
             </div>
-            <div className="card p-5">
+            <div className="card p-3">
               <h3 className="font-bold mb-4">Quality Issues by Status</h3>
               <p className="text-xs text-text-muted mb-2">Pie chart — Indigo represents Pending violations and Charcoal represents Resolved violations.</p>
               <div className="flex justify-between items-center text-xs mb-2">
@@ -252,7 +253,7 @@ export const DataQualityPage: React.FC = () => {
         )}
 
         {/* Rule Violations Frequency Table */}
-        <div className={`card p-5 col-span-3`}>
+        <div className={`card p-3 col-span-3`}>
           <h3 className="font-bold mb-1">Data Quality Rule Violations Summary</h3>
           <p className="text-text-muted text-xs mb-3">Audited business rule violations across historical ETL batches.</p>
 
@@ -327,9 +328,9 @@ export const DataQualityPage: React.FC = () => {
       </div>
 
       {/* Unresolved Records Table */}
-      <div className="card p-5">
+      <div className="card p-3">
         <h3 className="font-bold mb-1">Unresolved Rejected Records</h3>
-        <p className="text-text-muted text-xs mb-3">Inspect raw records rejected by validation rules and test corrective JSON payloads.</p>
+        <p className="text-text-muted text-xs mb-3">Click a row to inspect the full rejected payload, or use Try fix to correct it.</p>
 
         <SectionFilterBar
           title="Filter Rejected Records"
@@ -368,7 +369,7 @@ export const DataQualityPage: React.FC = () => {
         </SectionFilterBar>
 
         {data.unresolved_rejections.length === 0 ? (
-          <div className="p-5 bg-success-bg text-success rounded-lg font-medium text-sm">
+          <div className="p-3 bg-success-bg text-success rounded-lg font-medium text-sm">
             Zero unresolved errors! All data quality exceptions have been audited and resolved.
           </div>
         ) : filteredRejections.length === 0 ? (
@@ -384,21 +385,37 @@ export const DataQualityPage: React.FC = () => {
                     <th>Row #</th>
                     <th>Rule Code</th>
                     <th>Reason</th>
-                    <th>Payload</th>
                     <th>Action</th>
                   </tr>
                 </thead>
                 <tbody>
                   {paginatedRejections.map((rej) => (
-                    <tr key={rej.rejected_id}>
+                    <tr
+                      key={rej.rejected_id}
+                      tabIndex={0}
+                      aria-label={`View details for rejected ${rej.entity} record ${rej.row_number}`}
+                      className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-border-focus"
+                      onClick={() => setSelectedRejection(rej)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          setSelectedRejection(rej);
+                        }
+                      }}
+                    >
                       <td>#{rej.rejected_id}</td>
                       <td><strong>{rej.entity}</strong></td>
                       <td>{rej.row_number}</td>
                       <td><span className="badge badge-danger">{rej.rule_code}</span></td>
                       <td>{rej.reason}</td>
-                      <td><code>{JSON.stringify(rej.payload)}</code></td>
                       <td>
-                        <button className="btn btn-secondary px-2 py-1 text-xs" onClick={() => openRepair(rej)}>
+                        <button
+                          className="btn btn-secondary px-2 py-1 text-xs"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            openRepair(rej);
+                          }}
+                        >
                           <Pencil size={14} /> Try fix
                         </button>
                       </td>
@@ -421,7 +438,7 @@ export const DataQualityPage: React.FC = () => {
 
       {repairing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="max-h-[90vh] w-full max-w-3xl overflow-auto rounded-xl border border-border-color bg-bg-card p-5 shadow-lg">
+          <div className="max-h-[90vh] w-full max-w-3xl overflow-auto rounded-xl border border-border-color bg-bg-card p-3 shadow-lg">
             <div className="mb-4 flex items-start justify-between gap-4">
               <div>
                 <h2 className="text-lg font-bold">Try fixing rejected record #{repairing.rejected_id}</h2>
@@ -480,6 +497,11 @@ export const DataQualityPage: React.FC = () => {
           </div>
         </div>
       )}
+      <DetailSidePanel
+        title={`Rejected ${selectedRejection?.entity || "record"} #${selectedRejection?.row_number ?? ""}`}
+        row={selectedRejection}
+        onClose={() => setSelectedRejection(null)}
+      />
     </div>
   );
 };

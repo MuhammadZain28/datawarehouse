@@ -41,7 +41,7 @@ export const StudentsAnalyticsView: React.FC = () => {
   return (
     <div className="flex flex-col gap-4">
       <PageFilterBar />
-      <div className="card p-5">
+      <div className="card p-3">
         <h3 className="mb-2 font-bold">Student Population by Academic Year & Department</h3>
         <SectionFilterBar title="Filter Records" scopeLabel="TABLE FILTER" onReset={() => setSearch("")}>
           <InlineSearch value={search} onChange={setSearch} placeholder="Search student records..." />
@@ -145,8 +145,8 @@ export const AttendanceAnalyticsView: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageFilterBar showDateRange={true} />
-      <div className="card border-l-4 border-danger p-5">
+      <PageFilterBar />
+      <div className="card border-l-4 border-danger p-3">
         <div className="mb-3 flex items-center gap-2.5">
           <ShieldAlert size={20} className="text-danger" />
           <h3 className="font-bold text-danger">At-Risk Students (Attendance &lt; 75%)</h3>
@@ -193,7 +193,7 @@ export const AttendanceAnalyticsView: React.FC = () => {
         )}
       </div>
 
-      <div className="card p-5">
+      <div className="card p-3">
         <h3 className="mb-3 font-bold">Monthly Attendance by Class & Department</h3>
         <SectionFilterBar title="Filter Monthly Trends" scopeLabel="TABLE FILTER" onReset={() => setTrendSearch("")}>
           <InlineSearch value={trendSearch} onChange={setTrendSearch} placeholder="Search month, class, or department..." />
@@ -270,7 +270,7 @@ export const AcademicsAnalyticsView: React.FC = () => {
   return (
     <div className="flex flex-col gap-4">
       <PageFilterBar />
-      <div className="card p-5">
+      <div className="card p-3">
         <h3 className="mb-2 font-bold">Examination & Subject Performance</h3>
         <SectionFilterBar title="Filter Academic Results" scopeLabel="TABLE FILTER" onReset={() => setSearch("")}>
           <InlineSearch value={search} onChange={setSearch} placeholder="Search exam, subject, or class..." />
@@ -355,8 +355,8 @@ export const FinanceAnalyticsView: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageFilterBar showDateRange={true} />
-      <div className="card p-5">
+      <PageFilterBar />
+      <div className="card p-3">
         <h3 className="mb-2 font-bold">Fee Invoiced vs Collected</h3>
         <SectionFilterBar title="Filter Fee Summary" scopeLabel="TABLE FILTER" onReset={() => setSummarySearch("")}>
           <InlineSearch value={summarySearch} onChange={setSummarySearch} placeholder="Search class or department..." />
@@ -430,7 +430,7 @@ export const DataQualityAnalyticsView: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="card p-5">
+      <div className="card p-3">
         <h3 className="mb-4 font-bold">Data Quality Rule Violations</h3>
         {loading ? (
           <div>Loading quality data...</div>
@@ -468,7 +468,7 @@ export const DataQualityAnalyticsView: React.FC = () => {
           </div>
         )}
       </div>
-      <div className="card p-5">
+      <div className="card p-3">
         <h3 className="mb-4 font-bold">Unresolved Rejected Records</h3>
         {data.unresolved_rejections.map((row) => (
           <div key={row.rejected_id} className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-color p-3 text-sm">
