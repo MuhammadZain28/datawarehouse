@@ -171,8 +171,12 @@ class ApiClient {
     return this.request<any[]>(`/dashboard/students${this.query(filters)}`);
   }
 
-  async getAttendanceAnalytics(filters: DashboardFilters = {}) {
-    return this.request<{ monthly_trends: any[]; at_risk_students: any[] }>(`/dashboard/attendance${this.query(filters)}`)
+  async getAttendanceAnalytics(filters: DashboardFilters = {}, riskThreshold?: number) {
+    const query = this.query(filters);
+    const thresholdQuery = riskThreshold == null
+      ? ""
+      : `${query ? "&" : "?"}risk_threshold=${encodeURIComponent(riskThreshold)}`;
+    return this.request<{ monthly_trends: any[]; at_risk_students: any[] }>(`/dashboard/attendance${query}${thresholdQuery}`)
       .then((data) => {
         if (Array.isArray(data)) {
           return { monthly_trends: data, at_risk_students: [] };

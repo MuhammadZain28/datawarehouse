@@ -15,17 +15,35 @@ const FILTER_FIELDS: Record<keyof DashboardFilters, DashboardFilterField> = {
   date_to: { label: "To Date", type: "date" },
 };
 
+const FILTER_ALL_LABELS: Record<keyof DashboardFilters, string> = {
+  academic_year: "All academic years",
+  department: "All departments",
+  class_name: "All classes",
+  term: "All terms",
+  subject: "All subjects",
+  status: "All statuses",
+  payment_method: "All payment methods",
+  date_from: "Any start date",
+  date_to: "Any end date",
+};
+
 type PageFilterBarProps = {
   title?: string;
   description?: string;
   availableYears?: string[];
   availableDepts?: string[];
+  fields?: (keyof DashboardFilters)[];
+  options?: Partial<Record<keyof DashboardFilters, string[]>>;
   className?: string;
 };
 
 export const PageFilterBar: React.FC<PageFilterBarProps> = ({
+  title = "Page filters",
+  description,
   availableYears = [],
   availableDepts = [],
+  fields = ["academic_year", "department"],
+  options = {},
   className = "",
 }) => {
   const {
@@ -47,6 +65,11 @@ export const PageFilterBar: React.FC<PageFilterBarProps> = ({
     });
   const sortLabels = (labels: string[]) =>
     [...new Set(labels)].sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }));
+  const fieldOptions: Partial<Record<keyof DashboardFilters, string[]>> = {
+    ...options,
+    academic_year: years,
+    department: depts,
+  };
 
   React.useEffect(() => {
     const defaults: Partial<DashboardFilters> = {};
@@ -55,78 +78,76 @@ export const PageFilterBar: React.FC<PageFilterBarProps> = ({
     initializeDefaults(defaults);
   }, [years, initializeDefaults]);
 
-  const hasActiveFilters = Boolean(filters.academic_year || filters.department);
+  const hasActiveFilters = fields.some((field) => Boolean(filters[field]));
 
   return (
-    <div className={`${className}`}>
-
+    <section className={`rounded-xl border border-border-color bg-bg-card p-4 shadow-sm ${className}`}>
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <FilterIcon size={16} className="text-primary" />
+            <h2 className="text-sm font-bold">{title}</h2>
+            {hasActiveFilters && (
+              <span className="badge badge-primary">
+                {fields.filter((field) => Boolean(filters[field])).length} active
+              </span>
+            )}
+          </div>
+          {description && <p className="mt-1 text-xs text-text-muted">{description}</p>}
+        </div>
         {hasActiveFilters && (
           <button
             type="button"
             onClick={clearFilters}
-            className="flex items-center gap-1 text-xs font-semibold text-danger hover:underline cursor-pointer"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-danger hover:underline"
           >
-            <X size={13} /> Reset Page Filters
+            <X size={13} /> Reset to defaults
           </button>
         )}
-
-      <div className="grid grid-cols-2 gap-3">
-        {/* Academic Year Filter */}
-        <div className="flex flex-col gap-1">
-          <label className="text-[11px] font-semibold text-text-muted">Academic Year</label>
-          {years.length > 0 ? (
-            <select
-              value={filters.academic_year || ""}
-              onChange={(e) => setFilter("academic_year", e.target.value)}
-              className="h-9 w-full rounded-sm shadow-md bg-bg-card px-2.5 text-xs text-text-main focus:border-border-focus focus:outline-none"
-            >
-              <option value="">All Academic Years</option>
-              {sortYears(years).map((yr) => (
-                <option key={yr} value={yr}>
-                  {yr}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <input
-              type="text"
-              value={filters.academic_year || ""}
-              placeholder="e.g. 2025-2026"
-              onChange={(e) => setFilter("academic_year", e.target.value)}
-              className="h-9 w-full rounded-sm shadow-md bg-bg-card px-2.5 text-xs text-text-main focus:border-border-focus focus:outline-none"
-            />
-          )}
-        </div>
-
-        {/* Department Filter */}
-        <div className="flex flex-col gap-1">
-          <label className="text-[11px] font-semibold text-text-muted">Department</label>
-          {depts.length > 0 ? (
-            <select
-              value={filters.department || ""}
-              onChange={(e) => setFilter("department", e.target.value)}
-              className="h-9 w-full rounded-sm shadow-md bg-bg-card px-2.5 text-xs text-text-main focus:border-border-focus focus:outline-none"
-            >
-              <option value="">All Departments</option>
-              {sortLabels(depts).map((d) => (
-                <option key={d} value={d}>
-                  {d}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <input
-              type="text"
-              value={filters.department || ""}
-              placeholder="All Departments"
-              onChange={(e) => setFilter("department", e.target.value)}
-              className="h-9 w-full rounded-sm shadow-md bg-bg-card px-2.5 text-xs text-text-main focus:border-border-focus focus:outline-none"
-            />
-          )}
-        </div>
-
       </div>
-    </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {fields.map((field) => {
+          const fieldLabel = FILTER_FIELDS[field].label;
+          const choices = fieldOptions[field] || [];
+          const isDate = FILTER_FIELDS[field].type === "date";
+          const canSelect = !isDate && (choices.length > 0 || field === "academic_year" || field === "department");
+          const sortedChoices = field === "academic_year" ? sortYears(choices) : sortLabels(choices);
+
+          return (
+            <div className="flex min-w-0 flex-col gap-1" key={field}>
+              <label htmlFor={`page-filter-${field}`} className="text-[11px] font-semibold text-text-muted">
+                {fieldLabel}
+              </label>
+              {canSelect ? (
+                <select
+                  id={`page-filter-${field}`}
+                  value={filters[field] || ""}
+                  onChange={(event) => setFilter(field, event.target.value)}
+                  className="h-10 w-full rounded-lg border border-border-input bg-bg-card px-3 text-xs text-text-main focus:border-border-focus focus:outline-none focus:ring-2 focus:ring-border-focus"
+                >
+                  <option value="">{FILTER_ALL_LABELS[field]}</option>
+                  {sortedChoices.map((choice) => (
+                    <option key={choice} value={choice}>{choice}</option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  id={`page-filter-${field}`}
+                  type={FILTER_FIELDS[field].type || "text"}
+                  value={filters[field] || ""}
+                  placeholder={FILTER_FIELDS[field].placeholder}
+                  min={field === "date_to" ? filters.date_from : undefined}
+                  max={field === "date_from" ? filters.date_to : undefined}
+                  onChange={(event) => setFilter(field, event.target.value)}
+                  className="h-10 w-full rounded-lg border border-border-input bg-bg-card px-3 text-xs text-text-main focus:border-border-focus focus:outline-none focus:ring-2 focus:ring-border-focus"
+                />
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 };
 

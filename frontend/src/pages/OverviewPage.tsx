@@ -12,8 +12,6 @@ import {
   YAxis,
   Tooltip,
   ResponsiveContainer,
-  PieChart,
-  Pie,
   CartesianGrid,
   LineChart,
   Line,
@@ -23,14 +21,8 @@ import { api } from "../api/client";
 import { useDashboardFilters } from "../context/DashboardFilterContext";
 import { PageFilterBar } from "../components/Filters";
 import { ChartLegend } from "../components/common/ChartLegend";
-
-const COLORS = [
-  "var(--chart-primary)",
-  "var(--chart-amber)",
-  "var(--chart-sky)",
-  "var(--chart-rose)",
-  "var(--chart-emerald)",
-];
+import { AnalyticsPieChart } from "../components/common/AnalyticsPieChart";
+import { formatRupees } from "../utils/format";
 
 export const executiveOverview: ExecutiveOverview = {
   students: {
@@ -126,10 +118,10 @@ export const OverviewPage: React.FC = () => {
 
   // Student status distribution for Pie Chart
   const studentStatusData = [
-    { name: "Active", value: Number(data.students.active_students) },
-    { name: "Graduated", value: Number(data.students.graduated_students) },
-    { name: "Inactive", value: Number(data.students.inactive_students) },
-    { name: "Withdrawn", value: Number(data.students.withdrawn_students) },
+    { name: "Active", value: Number(data.students.active_students), fill: "var(--chart-primary)" },
+    { name: "Graduated", value: Number(data.students.graduated_students), fill: "var(--chart-emerald)" },
+    { name: "Inactive", value: Number(data.students.inactive_students), fill: "var(--chart-sky)" },
+    { name: "Withdrawn", value: Number(data.students.withdrawn_students), fill: "var(--chart-rose)" },
   ].filter((d) => d.value > 0);
 
   // Financial comparison for Bar Chart
@@ -138,12 +130,6 @@ export const OverviewPage: React.FC = () => {
     { category: "Collected", amount: Number(data.finance.total_collected) },
     { category: "Overdue", amount: Number(data.finance.total_outstanding) },
   ];
-
-  const coloredData = studentStatusData.map((d, i) => ({
-        ...d,
-        fill: COLORS[i % COLORS.length],
-      }));
-
 
   const quality = data.data_quality;
 
@@ -192,46 +178,12 @@ export const OverviewPage: React.FC = () => {
             className="mb-2"
             items={[
               { label: "Active", color: "var(--chart-primary)" },
-              { label: "Graduated", color: "var(--chart-amber)" },
+              { label: "Graduated", color: "var(--chart-emerald)" },
               { label: "Inactive", color: "var(--chart-sky)" },
               { label: "Withdrawn", color: "var(--chart-rose)" },
             ]}
           />
-          <div className="w-full h-75 bg-primary-light rounded-md p-2">
-            {studentStatusData.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={coloredData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={65}
-                    outerRadius={90}
-                    paddingAngle={4}
-                    cornerRadius={8}
-                    nameKey="name"
-                    dataKey="value"
-                    stroke="none"
-                    label={true}
-                  />
-
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "var(--color-bg-card)",
-                      border: "1px solid var(--color-border-color)",
-                      borderRadius: "8px",
-                      fontSize: "12px",
-                      color: "var(--color-text-main)",
-                    }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="flex items-center justify-center h-full text-text-muted">
-                No student records imported yet
-              </div>
-            )}
-          </div>
+          <AnalyticsPieChart data={studentStatusData} />
         </div>
 
         {/* KPI Cards Grid */}
@@ -291,9 +243,9 @@ export const OverviewPage: React.FC = () => {
                 <span>Rs</span>
               </div>
             </div>
-            <span className="text-2xl font-bold">{Number(data.finance.total_collected).toLocaleString()}</span>
+            <span className="text-2xl font-bold">{formatRupees(Number(data.finance.total_collected))}</span>
             <span className="text-xs text-text-muted">
-              Overdue: Rs. {Number(data.finance.total_outstanding).toLocaleString()}
+              Overdue: {formatRupees(Number(data.finance.total_outstanding))}
             </span>
           </div>
         </div>
@@ -307,7 +259,7 @@ export const OverviewPage: React.FC = () => {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={financialData}
-                margin={{ top: 10, right: 10, left: 10, bottom: 0 }}
+                margin={{ top: 10, right: 10, left: 12, bottom: 0 }}
                 barCategoryGap="30%"
               >
                 <CartesianGrid
@@ -325,10 +277,11 @@ export const OverviewPage: React.FC = () => {
                 />
 
                 <YAxis
+                  width={104}
                   axisLine={false}
                   tickLine={false}
                   tick={{ fill: "var(--chart-axis)", fontSize: 12 }}
-                  tickFormatter={(v) => `$${v}`}
+                  tickFormatter={(v) => formatRupees(Number(v))}
                 />
 
                 <Tooltip
@@ -340,7 +293,7 @@ export const OverviewPage: React.FC = () => {
                     boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
                   }}
                   formatter={(value: any) => [
-                    `$${Number(value).toLocaleString()}`,
+                    formatRupees(Number(value)),
                     "Amount",
                   ]}
                 />
@@ -355,9 +308,9 @@ export const OverviewPage: React.FC = () => {
             </ResponsiveContainer>
           </div>
           <div className="flex justify-between gap-2 text-xs">
-            <span className="text-xs text-text-muted flex flex-col">Invoiced: <strong>Rs. {data.finance.total_invoiced}</strong></span>
-            <span className="text-xs text-text-muted flex flex-col">Collected: <strong>Rs. {data.finance.total_collected}</strong></span>
-            <span className="text-xs text-text-muted flex flex-col">Overdue: <strong>Rs. {data.finance.total_outstanding}</strong></span>
+            <span className="text-xs text-text-muted flex flex-col">Invoiced: <strong>{formatRupees(Number(data.finance.total_invoiced))}</strong></span>
+            <span className="text-xs text-text-muted flex flex-col">Collected: <strong>{formatRupees(Number(data.finance.total_collected))}</strong></span>
+            <span className="text-xs text-text-muted flex flex-col">Overdue: <strong>{formatRupees(Number(data.finance.total_outstanding))}</strong></span>
           </div>
         </div>
       </div>
@@ -453,7 +406,7 @@ export const OverviewPage: React.FC = () => {
             <ResponsiveContainer width="100%" height="100%">
               <LineChart
                 data={data.finance.monthly_fee_collections}
-                margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
+                margin={{ top: 10, right: 10, left: 12, bottom: 0 }}
               >
                 <CartesianGrid
                   vertical={false}
@@ -470,10 +423,11 @@ export const OverviewPage: React.FC = () => {
                 />
 
                 <YAxis
+                  width={104}
                   axisLine={false}
                   tickLine={false}
                   tick={{ fill: "var(--chart-axis)", fontSize: 12 }}
-                  tickFormatter={(v) => `Rs. ${v.toLocaleString()}`}
+                  tickFormatter={(v) => formatRupees(Number(v))}
                 />
 
                 <Tooltip
@@ -485,7 +439,7 @@ export const OverviewPage: React.FC = () => {
                     boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
                   }}
                   formatter={(value: any) => [
-                    `Rs. ${Number(value ?? 0).toLocaleString()}`,
+                    formatRupees(Number(value ?? 0)),
                     "Collected",
                   ]}
                 />

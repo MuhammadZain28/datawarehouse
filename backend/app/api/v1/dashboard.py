@@ -1,8 +1,9 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import text
 from sqlalchemy.orm import Session
-from app.database.session import get_db
+
 from app.api.v1.auth import get_current_admin
+from app.database.session import get_db
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard & Analytics"])
 
@@ -231,6 +232,7 @@ def get_attendance_analytics(
     payment_method: str | None = None,
     date_from: str | None = None,
     date_to: str | None = None,
+    risk_threshold: float | None = Query(default=None, ge=0, le=100),
     admin: dict = Depends(get_current_admin),
     db: Session = Depends(get_db)
 ):
@@ -262,7 +264,7 @@ def get_attendance_analytics(
         WHERE setting_key = 'attendance_threshold_pct'
     """)).scalar()
     try:
-        attendance_threshold = float(threshold_value)
+        attendance_threshold = risk_threshold if risk_threshold is not None else float(threshold_value)
     except (TypeError, ValueError):
         attendance_threshold = 75.0
     threshold_clause = " WHERE " if not at_risk_where else at_risk_where + " AND "

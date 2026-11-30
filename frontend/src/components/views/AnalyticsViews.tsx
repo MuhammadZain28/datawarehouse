@@ -4,6 +4,7 @@ import { api } from "../../api/client";
 import { useDashboardFilters } from "../../context/DashboardFilterContext";
 import { PageFilterBar, SectionFilterBar, InlineSearch } from "../Filters";
 import { Pagination } from "../common/Pagination";
+import { formatRupees } from "../../utils/format";
 
 const PAGE_SIZE = 20;
 
@@ -387,9 +388,9 @@ export const FinanceAnalyticsView: React.FC = () => {
                       <td>{row.department_name}</td>
                       <td><strong>{row.class_name}</strong></td>
                       <td>{row.invoice_count}</td>
-                      <td>${Number(row.total_invoiced).toLocaleString()}</td>
-                      <td className="text-success">${Number(row.total_collected).toLocaleString()}</td>
-                      <td className="text-danger">${Number(row.total_outstanding).toLocaleString()}</td>
+                      <td>{formatRupees(Number(row.total_invoiced))}</td>
+                      <td className="text-success">{formatRupees(Number(row.total_collected))}</td>
+                      <td className="text-danger">{formatRupees(Number(row.total_outstanding))}</td>
                     </tr>
                   ))}
                 </tbody>

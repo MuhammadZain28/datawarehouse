@@ -1,17 +1,20 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { api } from "../api/client";
 import { useDashboardFilters } from "../context/DashboardFilterContext";
-import { Bar, BarChart, CartesianGrid, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { CheckCircle2, GraduationCap, Target, XCircle } from "lucide-react";
 import { PageFilterBar, SectionFilterBar, InlineSelect, InlineSearch } from "../components/Filters";
 import { Pagination } from "../components/common/Pagination";
 import { ChartLegend } from "../components/common/ChartLegend";
 import { DetailSidePanel } from "../components/common/DetailSidePanel";
+import { AnalyticsKpi } from "../components/common/AnalyticsKpi";
+import { AnalyticsPieChart } from "../components/common/AnalyticsPieChart";
 
 export const AcademicsPage: React.FC = () => {
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const { filters, defaultClass } = useDashboardFilters();
+  const [error, setError] = useState<string | null>(null);
+  const { filters } = useDashboardFilters();
 
   // Chart-specific states
   const [chartExamFilter, setChartExamFilter] = useState<string>("");
@@ -28,14 +31,17 @@ export const AcademicsPage: React.FC = () => {
   const [tableSearch, setTableSearch] = useState<string>("");
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [selectedRow, setSelectedRow] = useState<Record<string, unknown> | null>(null);
-  const classDefaultInitialized = useRef(false);
-  const termDefaultInitialized = useRef(false);
   const PAGE_SIZE = 20;
 
   useEffect(() => {
     setLoading(true);
+    setError(null);
     api.getAcademicsAnalytics(filters)
       .then(setData)
+      .catch((err) => {
+        setData([]);
+        setError(err.message || "Academic analytics could not be loaded.");
+      })
       .finally(() => setLoading(false));
   }, [filters]);
 
@@ -75,25 +81,6 @@ export const AcademicsPage: React.FC = () => {
     return terms.sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }));
   }, [data]);
 
-  const firstClass = availableClasses.includes(defaultClass) ? defaultClass : availableClasses[0] || "";
-  const latestTerm = availableTerms[availableTerms.length - 1] || "";
-
-  useEffect(() => {
-    if (!availableClasses.length) return;
-    if (!classDefaultInitialized.current || (tableClass && !availableClasses.includes(tableClass))) {
-      setTableClass(firstClass);
-      classDefaultInitialized.current = true;
-    }
-  }, [availableClasses, firstClass, tableClass]);
-
-  useEffect(() => {
-    if (!availableTerms.length) return;
-    if (!termDefaultInitialized.current || (tableTerm && !availableTerms.includes(tableTerm))) {
-      setTableTerm(latestTerm);
-      termDefaultInitialized.current = true;
-    }
-  }, [availableTerms, latestTerm, tableTerm]);
-
   // 1. Chart 1 Data: Average Score & Pass Rate by Subject/Exam
   const chartData = useMemo(() => {
     const source = data.filter((row) => {
@@ -111,21 +98,23 @@ export const AcademicsPage: React.FC = () => {
 
   // 2. Chart 2 Data: Annual Academic Trend
   const annualPoints = useMemo(() => {
-    const annualData = data.reduce<Record<string, { year: string; average: number; passRate: number; results: number }>>((result, row) => {
+    const annualData = data.reduce<Record<string, { year: string; weightedAverage: number; passed: number; attempted: number }>>((result, row) => {
       const year = String(row.academic_year || "Unknown");
-      const results = Number(row.results_count) || 0;
-      const current = result[year] || { year, average: 0, passRate: 0, results: 0 };
-      current.average += (Number(row.avg_percentage) || 0) * results;
-      current.passRate += (Number(row.pass_count) || 0);
-      current.results += results;
+      const passed = Number(row.pass_count) || 0;
+      const failed = Number(row.fail_count) || 0;
+      const attempted = passed + failed;
+      const current = result[year] || { year, weightedAverage: 0, passed: 0, attempted: 0 };
+      current.weightedAverage += (Number(row.avg_percentage) || 0) * attempted;
+      current.passed += passed;
+      current.attempted += attempted;
       result[year] = current;
       return result;
     }, {});
 
     return Object.values(annualData).map((row) => ({
       year: row.year,
-      average: row.results ? Number((row.average / row.results).toFixed(1)) : 0,
-      passRate: row.results ? Number(((row.passRate / row.results) * 100).toFixed(1)) : 0,
+      average: row.attempted ? Number((row.weightedAverage / row.attempted).toFixed(1)) : 0,
+      passRate: row.attempted ? Number(((row.passed / row.attempted) * 100).toFixed(1)) : 0,
     }));
   }, [data]);
 
@@ -133,22 +122,28 @@ export const AcademicsPage: React.FC = () => {
     const totals = data.reduce(
       (result, row) => {
         const results = Number(row.results_count) || 0;
+        const passed = Number(row.pass_count) || 0;
+        const failed = Number(row.fail_count) || 0;
+        const attempted = passed + failed;
         result.results += results;
-        result.passed += Number(row.pass_count) || 0;
-        result.failed += Number(row.fail_count) || 0;
-        result.weightedAverage += (Number(row.avg_percentage) || 0) * results;
-        result.weightedPassRate += (Number(row.pass_rate) || 0) * results;
+        result.passed += passed;
+        result.failed += failed;
+        result.weightedAverage += (Number(row.avg_percentage) || 0) * attempted;
         return result;
       },
-      { results: 0, passed: 0, failed: 0, weightedAverage: 0, weightedPassRate: 0 }
+      { results: 0, passed: 0, failed: 0, weightedAverage: 0 }
     );
 
     return {
       results: totals.results,
       passed: totals.passed,
       failed: totals.failed,
-      average: totals.results ? totals.weightedAverage / totals.results : 0,
-      passRate: totals.results ? totals.weightedPassRate / totals.results : 0,
+      attempted: totals.passed + totals.failed,
+      absent: Math.max(totals.results - totals.passed - totals.failed, 0),
+      average: totals.passed + totals.failed ? totals.weightedAverage / (totals.passed + totals.failed) : 0,
+      passRate: totals.passed + totals.failed ? (totals.passed / (totals.passed + totals.failed)) * 100 : 0,
+      exams: new Set(data.map((row) => row.examination_name).filter(Boolean)).size,
+      subjects: new Set(data.map((row) => row.subject_name).filter(Boolean)).size,
     };
   }, [data]);
 
@@ -198,14 +193,28 @@ export const AcademicsPage: React.FC = () => {
       {/* 1. Global Page-Level Filter Bar */}
       <PageFilterBar
         title="Academics Analytics Filters"
-        description="Filter all academic performance curves, subject pass rates, and exam summaries by academic year and department."
+        description="Filter academic KPIs, performance trends, and examination summaries together."
+        fields={["academic_year", "department", "class_name", "term", "subject"]}
         availableYears={availableYears}
         availableDepts={availableDepts}
+        options={{
+          class_name: availableClasses,
+          term: availableTerms,
+          subject: availableSubjects,
+        }}
       />
+      {error && <div role="alert" className="rounded-lg border border-danger-border bg-danger-bg p-3 text-sm text-danger">{error}</div>}
 
-      {/* 2. Visual Charts with Chart Filters */}
-      {data.length > 0 && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="analytics-kpi-panel lg:col-span-1">
+          <AnalyticsKpi label="Pass rate" value={`${academicKpis.passRate.toFixed(1)}%`} detail={`${academicKpis.passed.toLocaleString()} of ${academicKpis.attempted.toLocaleString()} attempts passed`} icon={<Target size={20} />} tone={academicKpis.passRate >= 60 ? "success" : "warning"} featured loading={loading} />
+          <AnalyticsKpi label="Average score" value={`${academicKpis.average.toFixed(1)}%`} detail="Weighted by non-absent results" icon={<GraduationCap size={20} />} tone="info" loading={loading} />
+          <AnalyticsKpi label="Exam results" value={academicKpis.results.toLocaleString()} detail={`${academicKpis.absent.toLocaleString()} absent results`} icon={<CheckCircle2 size={20} />} loading={loading} />
+          <AnalyticsKpi label="Coverage" value={`${academicKpis.exams} exams`} detail={`${academicKpis.subjects} subjects represented`} icon={<XCircle size={20} />} tone="primary" loading={loading} />
+        </div>
+
+        {data.length > 0 && (
+          <>
           <div className="lg:col-span-2 grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* Annual Academic Trend: 2 columns */}
             <div className="card p-3 lg:col-span-2">
@@ -229,10 +238,10 @@ export const AcademicsPage: React.FC = () => {
               </div>
               <div className="analytics-chart">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={annualPoints} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
+                  <LineChart data={annualPoints} margin={{ top: 8, right: 12, left: 12, bottom: 8 }}>
                     <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="3 3" />
                     <XAxis dataKey="year" axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 11 }} />
-                    <YAxis domain={[0, 100]} axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 11 }} tickFormatter={(value) => `${value}%`} />
+                    <YAxis width={64} domain={[0, 100]} axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 11 }} tickFormatter={(value) => `${value}%`} />
                     <Tooltip contentStyle={{ backgroundColor: "var(--chart-tooltip-bg)", border: "1px solid var(--chart-tooltip-border)", borderRadius: "10px", color: "var(--chart-tooltip-text)" }} formatter={(value: any) => [`${Number(value ?? 0).toFixed(1)}%`]} />
                     {(trendMetric === "both" || trendMetric === "average") && (
                       <Line type="monotone" dataKey="average" name="Average score" stroke="var(--chart-primary)" strokeWidth={3} dot={{ r: 4, fill: "var(--chart-primary)", stroke: "var(--chart-tooltip-bg)", strokeWidth: 2 }} />
@@ -247,10 +256,10 @@ export const AcademicsPage: React.FC = () => {
                 className="mt-2"
                 items={[
                   ...(trendMetric === "both" || trendMetric === "average"
-                    ? [{ label: "Indigo: Average score (%)", color: "var(--chart-primary)" }]
+                    ? [{ label: "Average score (%)", color: "var(--chart-primary)" }]
                     : []),
                   ...(trendMetric === "both" || trendMetric === "passRate"
-                    ? [{ label: "Charcoal: Pass rate (%)", color: "var(--chart-secondary)" }]
+                    ? [{ label: "Pass rate (%)", color: "var(--chart-secondary)" }]
                     : []),
                 ]}
               />
@@ -299,10 +308,10 @@ export const AcademicsPage: React.FC = () => {
               </div>
               <div className="analytics-chart">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={chartData} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
+                  <BarChart data={chartData} margin={{ top: 8, right: 12, left: 12, bottom: 8 }}>
                     <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="3 3" />
                     <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 11 }} />
-                    <YAxis domain={[0, 100]} axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 11 }} tickFormatter={(value) => `${value}%`} />
+                    <YAxis width={64} domain={[0, 100]} axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 11 }} tickFormatter={(value) => `${value}%`} />
                     <Tooltip cursor={{ fill: "var(--chart-hover)", opacity: 0.25 }} contentStyle={{ backgroundColor: "var(--chart-tooltip-bg)", border: "1px solid var(--chart-tooltip-border)", borderRadius: "10px", color: "var(--chart-tooltip-text)" }} formatter={(value: any) => [`${Number(value ?? 0).toFixed(1)}%`]} />
                     {(barChartMetric === "both" || barChartMetric === "average") && (
                       <Bar dataKey="average" name="Average score" fill="var(--chart-primary)" radius={[5, 5, 0, 0]} />
@@ -317,90 +326,33 @@ export const AcademicsPage: React.FC = () => {
                 className="mt-2"
                 items={[
                   ...(barChartMetric === "both" || barChartMetric === "average"
-                    ? [{ label: "Indigo: Average score (%)", color: "var(--chart-primary)" }]
+                    ? [{ label: "Average score (%)", color: "var(--chart-primary)" }]
                     : []),
                   ...(barChartMetric === "both" || barChartMetric === "passRate"
-                    ? [{ label: "Charcoal: Pass rate (%)", color: "var(--chart-secondary)" }]
+                    ? [{ label: "Pass rate (%)", color: "var(--chart-secondary)" }]
                     : []),
                 ]}
               />
             </div>
           </div>
-          {/* KPI values and Pass/Fail pie: 1 column */}
-          <div className="grid grid-cols-2 gap-3 bg-bg-card p-4 rounded-lg">
-            <div className="bg-linear-to-br from-primary/80 to-primary rounded-md p-4 flex flex-col justify-between">
-              <div className="flex justify-between w-full">
-                <span className="text-xs text-text-inverse">Exam Pass Rate</span>
-                <Target size={20} className="text-text-inverse" />
-              </div>
-              <span className="text-2xl font-bold text-text-inverse">{academicKpis.passRate.toFixed(1)}%</span>
-              <span className="text-xs text-text-inverse">{academicKpis.passed} passed</span>
-            </div>
-            <div className="bg-bg-muted rounded-md p-4 flex flex-col justify-between">
-              <div className="flex justify-between w-full">
-                <span className="text-xs">Average Score</span>
-                <GraduationCap size={20} />
-              </div>
-              <span className="text-2xl font-bold">{academicKpis.average.toFixed(1)}%</span>
-              <span className="text-xs text-text-muted">{academicKpis.results.toLocaleString()} results</span>
-            </div>
-            <div className="col-span-2 bg-bg-muted rounded-md p-4 flex items-center justify-between">
-              <div>
-                <div className="text-xs text-text-muted">Total Exam Results</div>
-                <div className="text-2xl font-bold">{academicKpis.results.toLocaleString()}</div>
-              </div>
-              <div className="text-right">
-                <div className="text-xs text-text-muted">Pass / Fail Ratio</div>
-                <div className="text-lg font-bold">{academicKpis.failed ? `${(academicKpis.passed / academicKpis.failed).toFixed(1)} : 1` : "N/A"}</div>
-              </div>
-            </div>
-            <div className="col-span-2 bg-bg-muted rounded-md p-4 flex flex-col justify-between">
+          <div className="card p-3">
               <h3 className="font-bold text-sm mb-1">Pass / Fail Distribution</h3>
-              <p className="text-xs text-text-muted mb-1">Pie chart — emerald represents Pass and rose represents Fail.</p>
-              <div className="h-34 w-full">
-                {passFailData.length > 0 ? (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={passFailData}
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={45}
-                        outerRadius={65}
-                        paddingAngle={4}
-                        cornerRadius={6}
-                        nameKey="name"
-                        dataKey="value"
-                        stroke="none"
-                      />
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: "var(--chart-tooltip-bg)",
-                          border: "1px solid var(--chart-tooltip-border)",
-                          borderRadius: "10px",
-                          color: "var(--chart-tooltip-text)",
-                        }}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <div className="h-full flex items-center justify-center text-xs text-text-muted">No pass/fail records</div>
-                )}
-              </div>
+              <p className="text-xs text-text-muted mb-1">Distribution of passing and failing non-absent results.</p>
+              <AnalyticsPieChart data={passFailData} />
               <div className="flex justify-between gap-2 text-xs">
                 <div className="flex items-center gap-1.5"><CheckCircle2 size={14} className="text-success" /><span>Pass: <strong>{academicKpis.passed}</strong></span></div>
                 <div className="flex items-center gap-1.5"><XCircle size={14} className="text-danger" /><span>Fail: <strong>{academicKpis.failed}</strong></span></div>
               </div>
               <ChartLegend
                 items={[
-                  { label: "Emerald: Pass", color: "var(--chart-emerald)" },
-                  { label: "Rose: Fail", color: "var(--chart-rose)" },
+                  { label: "Pass", color: "var(--chart-emerald)" },
+                  { label: "Fail", color: "var(--chart-rose)" },
                 ]}
               />
-            </div>
           </div>
-        </div>
-      )}
+          </>
+        )}
+      </div>
 
       {/* 3. Academic Summary Table */}
       <div className="card p-3">
@@ -419,8 +371,8 @@ export const AcademicsPage: React.FC = () => {
             setTableExam("");
             setTableSubject("");
             setTableDept("");
-            setTableClass(firstClass);
-            setTableTerm(latestTerm);
+            setTableClass("");
+            setTableTerm("");
             setTablePerformanceFilter("");
             setTableSearch("");
           }}

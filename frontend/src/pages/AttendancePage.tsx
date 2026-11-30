@@ -1,12 +1,14 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { CalendarCheck, Clock3, ShieldAlert, Users } from "lucide-react";
 import { api } from "../api/client";
 import { useDashboardFilters } from "../context/DashboardFilterContext";
-import { CartesianGrid, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { PageFilterBar, SectionFilterBar, InlineSelect, InlineSearch } from "../components/Filters";
 import { Pagination } from "../components/common/Pagination";
 import { ChartLegend } from "../components/common/ChartLegend";
 import { DetailSidePanel } from "../components/common/DetailSidePanel";
+import { AnalyticsKpi } from "../components/common/AnalyticsKpi";
+import { AnalyticsPieChart } from "../components/common/AnalyticsPieChart";
 
 export const AttendancePage: React.FC = () => {
   const [attendance, setAttendance] = useState<{ monthly_trends: any[]; at_risk_students: any[] }>({
@@ -14,6 +16,7 @@ export const AttendancePage: React.FC = () => {
     at_risk_students: [],
   });
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const { filters } = useDashboardFilters();
 
   // Chart-specific state
@@ -32,16 +35,19 @@ export const AttendancePage: React.FC = () => {
   const [trendSearch, setTrendSearch] = useState<string>("");
   const [trendPage, setTrendPage] = useState<number>(1);
   const [selectedDetail, setSelectedDetail] = useState<{ title: string; row: Record<string, unknown> } | null>(null);
-  const monthDefaultInitialized = useRef(false);
-
   const PAGE_SIZE = 20;
 
   useEffect(() => {
     setLoading(true);
-    api.getAttendanceAnalytics(filters)
+    setError(null);
+    api.getAttendanceAnalytics(filters, riskThreshold)
       .then(setAttendance)
+      .catch((err) => {
+        setAttendance({ monthly_trends: [], at_risk_students: [] });
+        setError(err.message || "Attendance analytics could not be loaded.");
+      })
       .finally(() => setLoading(false));
-  }, [filters]);
+  }, [filters, riskThreshold]);
 
   // Reset pagination on filter changes
   useEffect(() => {
@@ -80,14 +86,6 @@ export const AttendancePage: React.FC = () => {
           || (monthNumbers[monthB.toLowerCase()] || 0) - (monthNumbers[monthA.toLowerCase()] || 0);
       });
   }, [attendance.monthly_trends]);
-
-  const latestMonth = availableMonths[0] || "";
-  useEffect(() => {
-    if (!monthDefaultInitialized.current && latestMonth) {
-      setTrendMonth(latestMonth);
-      monthDefaultInitialized.current = true;
-    }
-  }, [latestMonth]);
 
   // 1. Chart Data
   const chartData = useMemo(() => {
@@ -168,6 +166,8 @@ export const AttendancePage: React.FC = () => {
       ...totals,
       attended,
       rate: totals.scheduled ? (attended / totals.scheduled) * 100 : 0,
+      lateRate: totals.scheduled ? (totals.late / totals.scheduled) * 100 : 0,
+      absenceRate: totals.scheduled ? (totals.absent / totals.scheduled) * 100 : 0,
       atRisk: attendance.at_risk_students.filter((student) => Number(student.attendance_rate) < riskThreshold).length,
     };
   }, [attendance, riskThreshold]);
@@ -180,17 +180,28 @@ export const AttendancePage: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* 1. Global Page-Level Filter Bar */}
       <PageFilterBar
         title="Attendance Filters"
-        description="Filter all attendance trends, at-risk alerts, and classroom session records by academic year and department."
+        description="Filters apply to attendance trends, risk lists, and the KPIs below."
+        fields={["academic_year", "department", "class_name"]}
         availableYears={availableYears}
         availableDepts={availableDepts}
+        options={{
+          class_name: Array.from(new Set(attendance.monthly_trends.map((row) => row.class_name).filter(Boolean) as string[])),
+        }}
       />
+      {error && <div role="alert" className="rounded-lg border border-danger-border bg-danger-bg p-3 text-sm text-danger">{error}</div>}
 
-      {/* 2. Monthly Trend Chart with Chart Filter */}
-      {attendance.monthly_trends.length > 0 && (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="analytics-kpi-panel lg:col-span-1">
+          <AnalyticsKpi label="Attendance rate" value={`${attendanceKpis.rate.toFixed(1)}%`} detail="Present + late ÷ scheduled" icon={<CalendarCheck size={20} />} tone={attendanceKpis.rate >= 75 ? "success" : "danger"} featured loading={loading} />
+          <AnalyticsKpi label="Sessions scheduled" value={attendanceKpis.scheduled.toLocaleString()} detail={`${attendanceKpis.attended.toLocaleString()} attended`} icon={<Clock3 size={20} />} tone="info" loading={loading} />
+          <AnalyticsKpi label="Absence rate" value={`${attendanceKpis.absenceRate.toFixed(1)}%`} detail={`${attendanceKpis.absent.toLocaleString()} missed sessions`} icon={<Users size={20} />} tone={attendanceKpis.absenceRate > 0 ? "warning" : "success"} loading={loading} />
+          <AnalyticsKpi label={`At risk (<${riskThreshold}%)`} value={attendanceKpis.atRisk.toLocaleString()} detail={`${attendanceKpis.lateRate.toFixed(1)}% of sessions were late`} icon={<ShieldAlert size={20} />} tone={attendanceKpis.atRisk ? "danger" : "success"} loading={loading} />
+        </div>
+
+        {attendance.monthly_trends.length > 0 && (
+          <>
           <div className="card p-3 lg:col-span-2">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h3 className="font-bold">Monthly Attendance Trend</h3>
@@ -212,11 +223,12 @@ export const AttendancePage: React.FC = () => {
             </div>
             <div className="analytics-chart">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chartData} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
+                <LineChart data={chartData} margin={{ top: 8, right: 12, left: 12, bottom: 8 }}>
                   <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="3 3" />
                   <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 11 }} />
                   <YAxis
                     domain={chartMetric === "rate" ? [0, 100] : ["auto", "auto"]}
+                    width={64}
                     axisLine={false}
                     tickLine={false}
                     tick={{ fill: "var(--chart-axis)", fontSize: 11 }}
@@ -236,60 +248,32 @@ export const AttendancePage: React.FC = () => {
             </div>
             <ChartLegend
               items={[
-                { label: "Emerald: Present", color: "var(--chart-emerald)" },
-                { label: "Amber: Late", color: "var(--chart-amber)" },
-                { label: "Rose: Absent", color: "var(--chart-rose)" },
+                { label: "Present", color: "var(--chart-emerald)" },
+                { label: "Late", color: "var(--chart-amber)" },
+                { label: "Absent", color: "var(--chart-rose)" },
               ]}
             />
             <ChartLegend
               className="mt-2"
               items={[{
                 label: chartMetric === "rate"
-                  ? "Indigo: Attendance rate (%)"
+                  ? "Attendance rate (%)"
                   : chartMetric === "attended"
-                    ? "Indigo: Attended sessions"
-                    : "Indigo: Scheduled sessions",
+                    ? "Attended sessions"
+                    : "Scheduled sessions",
                 color: "var(--chart-primary)",
               }]}
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="bg-linear-to-br from-primary/80 to-primary rounded-md p-4 flex flex-col justify-between shadow-sm">
-              <div className="flex justify-between w-full"><span className="text-xs text-text-inverse">Attendance</span><CalendarCheck size={20} className="text-text-inverse" /></div>
-              <span className="text-2xl font-bold text-text-inverse">{attendanceKpis.rate.toFixed(1)}%</span>
-              <span className="text-xs text-text-inverse">{attendanceKpis.attended.toLocaleString()} attended</span>
-            </div>
-            <div className="bg-bg-muted rounded-md p-4 flex flex-col justify-between shadow-sm">
-              <div className="flex justify-between w-full"><span className="text-xs">Scheduled</span><Clock3 size={20} /></div>
-              <span className="text-2xl font-bold">{attendanceKpis.scheduled.toLocaleString()}</span>
-              <span className="text-xs text-text-muted">Total sessions</span>
-            </div>
-            <div className="bg-bg-muted rounded-md p-4 flex flex-col justify-between shadow-sm">
-              <div className="flex justify-between w-full"><span className="text-xs">Absent</span><Users size={20} /></div>
-              <span className="text-2xl font-bold text-danger">{attendanceKpis.absent.toLocaleString()}</span>
-              <span className="text-xs text-text-muted">Missed sessions</span>
-            </div>
-            <div className="bg-bg-muted rounded-md p-4 flex flex-col justify-between shadow-sm">
-              <div className="flex justify-between w-full"><span className="text-xs">At Risk</span><ShieldAlert size={20} /></div>
-              <span className="text-2xl font-bold text-danger">{attendanceKpis.atRisk.toLocaleString()}</span>
-              <span className="text-xs text-text-muted">Below {riskThreshold}%</span>
-            </div>
-            <div className="col-span-2 card p-3">
+          <div className="card p-3">
               <h3 className="font-bold text-sm mb-1">Present, Late &amp; Absent</h3>
-              <p className="text-xs text-text-muted mb-1">Pie chart — Emerald is Present, Amber is Late, and Rose is Absent.</p>
-              <div className="h-32">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie data={attendanceStatusData} cx="50%" cy="50%" innerRadius={38} outerRadius={58} paddingAngle={4} cornerRadius={6} nameKey="name" dataKey="value" stroke="none" />
-                    <Tooltip contentStyle={{ backgroundColor: "var(--chart-tooltip-bg)", border: "1px solid var(--chart-tooltip-border)", borderRadius: "10px", color: "var(--chart-tooltip-text)" }} />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
+              <p className="text-xs text-text-muted mb-1">Session counts by attendance status. Late sessions count as attended in the rate above.</p>
+              <AnalyticsPieChart data={attendanceStatusData} />
           </div>
-        </div>
-      )}
+          </>
+        )}
+      </div>
 
       {/* 3. At-Risk Students Table */}
       <div className="card border-l-4 border-danger p-3">
@@ -403,7 +387,7 @@ export const AttendancePage: React.FC = () => {
           title="Filter Monthly Attendance"
           scopeLabel="TABLE FILTER"
           onReset={() => {
-            setTrendMonth(latestMonth);
+            setTrendMonth("");
             setTrendDept("");
             setTrendRateFilter("");
             setTrendSearch("");

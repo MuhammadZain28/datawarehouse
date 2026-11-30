@@ -13,17 +13,14 @@ import {
   YAxis,
   Tooltip,
   ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
   CartesianGrid,
 } from "recharts";
 import { api } from "../../api/client";
 import { ExecutiveOverview } from "../../types";
 import { useDashboardFilters } from "../../context/DashboardFilterContext";
 import { PageFilterBar } from "../Filters";
-
-const COLORS = ["var(--chart-primary)", "var(--chart-amber)", "var(--chart-secondary)", "var(--chart-secondary)", "var(--chart-sky)"];
+import { AnalyticsPieChart } from "../common/AnalyticsPieChart";
+import { formatRupees } from "../../utils/format";
 
 export const ExecutiveOverviewView: React.FC = () => {
   const [data, setData] = useState<ExecutiveOverview | null>(null);
@@ -61,10 +58,10 @@ export const ExecutiveOverviewView: React.FC = () => {
 
   // Student status distribution for Pie Chart
   const studentStatusData = [
-    { name: "Active", value: Number(data.students.active_students) },
-    { name: "Inactive", value: Number(data.students.inactive_students) },
-    { name: "Graduated", value: Number(data.students.graduated_students) },
-    { name: "Withdrawn", value: Number(data.students.withdrawn_students) },
+    { name: "Active", value: Number(data.students.active_students), fill: "var(--chart-primary)" },
+    { name: "Inactive", value: Number(data.students.inactive_students), fill: "var(--chart-sky)" },
+    { name: "Graduated", value: Number(data.students.graduated_students), fill: "var(--chart-emerald)" },
+    { name: "Withdrawn", value: Number(data.students.withdrawn_students), fill: "var(--chart-rose)" },
   ].filter((d) => d.value > 0);
 
   return (
@@ -76,7 +73,7 @@ export const ExecutiveOverviewView: React.FC = () => {
       {/* KPI Cards Grid */}
       <div className="kpi-grid">
         {/* 1. Student Population */}
-        <div className="kpi-card">
+        <div className="kpi-card kpi-card-primary">
           <div className="kpi-info">
             <span className="kpi-label">Active Students</span>
             <span className="kpi-val">{data.students.active_students}</span>
@@ -123,9 +120,9 @@ export const ExecutiveOverviewView: React.FC = () => {
         <div className="kpi-card">
           <div className="kpi-info">
             <span className="kpi-label">Collected Fees</span>
-            <span className="kpi-val">${Number(data.finance.total_collected).toLocaleString()}</span>
+            <span className="kpi-val">{formatRupees(Number(data.finance.total_collected))}</span>
             <span className="text-sm text-text-muted">
-              Overdue: ${Number(data.finance.total_outstanding).toLocaleString()}
+              Overdue: {formatRupees(Number(data.finance.total_outstanding))}
             </span>
           </div>
           <div className="kpi-icon kpi-icon-warning">
@@ -144,11 +141,11 @@ export const ExecutiveOverviewView: React.FC = () => {
               <BarChart data={data.finance.monthly_fee_collections} margin={{ top: 10, right: 20, left: 20, bottom: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--chart-grid)" />
                 <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 12 }} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 12 }} tickFormatter={(v) => `$${v}`} />
+                <YAxis width={104} axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 12 }} tickFormatter={(v) => formatRupees(Number(v))} />
                 <Tooltip
                   cursor={{ fill: "var(--chart-hover)", opacity: 0.25 }}
                   contentStyle={{ backgroundColor: "var(--chart-tooltip-bg)", border: "1px solid var(--chart-tooltip-border)", borderRadius: "10px", color: "var(--chart-tooltip-text)" }}
-                  formatter={(value: any) => [`Rs. ${Number(value).toLocaleString()}`, "Amount"]}
+                  formatter={(value: any) => [formatRupees(Number(value)), "Amount"]}
                 />
                 <Bar dataKey="amount_collected" fill="var(--chart-primary)" radius={[4, 4, 0, 0]} />
               </BarChart>
@@ -159,31 +156,7 @@ export const ExecutiveOverviewView: React.FC = () => {
         {/* Student Status Distribution */}
         <div className="card">
           <h3 className="font-bold mb-4">Student Status Distribution</h3>
-          <div className="w-full h-65">
-            {studentStatusData.length > 0 ? (
-              <ResponsiveContainer>
-                <PieChart>
-                  <Pie
-                    data={studentStatusData}
-                    cx="50%"
-                    cy="50%"
-                    outerRadius={85}
-                    dataKey="value"
-                    label={({ name, value }) => `${name}: ${value}`}
-                  >
-                    {studentStatusData.map((_, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip contentStyle={{ backgroundColor: "var(--chart-tooltip-bg)", border: "1px solid var(--chart-tooltip-border)", borderRadius: "10px", color: "var(--chart-tooltip-text)" }} />
-                </PieChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="flex items-center justify-center h-full text-text-muted">
-                No student records imported yet
-              </div>
-            )}
-          </div>
+          <AnalyticsPieChart data={studentStatusData} />
         </div>
       </div>
 

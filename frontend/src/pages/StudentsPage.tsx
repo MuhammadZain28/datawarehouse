@@ -1,12 +1,14 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { api } from "../api/client";
 import { useDashboardFilters } from "../context/DashboardFilterContext";
-import { Bar, BarChart, CartesianGrid, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { GraduationCap, UserCheck, Users, UserMinus } from "lucide-react";
 import { PageFilterBar, SectionFilterBar, InlineSelect, InlineSearch } from "../components/Filters";
 import { Pagination } from "../components/common/Pagination";
 import { ChartLegend } from "../components/common/ChartLegend";
 import { DetailSidePanel } from "../components/common/DetailSidePanel";
+import { AnalyticsKpi } from "../components/common/AnalyticsKpi";
+import { AnalyticsPieChart } from "../components/common/AnalyticsPieChart";
 
 interface StudentPopulationRow {
   academic_year: string;
@@ -19,6 +21,7 @@ interface StudentPopulationRow {
 export const StudentsPage: React.FC = () => {
   const [data, setData] = useState<StudentPopulationRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const { filters } = useDashboardFilters();
 
   // Chart-specific filter states
@@ -35,8 +38,13 @@ export const StudentsPage: React.FC = () => {
 
   useEffect(() => {
     setLoading(true);
+    setError(null);
     api.getStudentsAnalytics(filters)
       .then(setData)
+      .catch((err) => {
+        setData([]);
+        setError(err.message || "Student analytics could not be loaded.");
+      })
       .finally(() => setLoading(false));
   }, [filters]);
 
@@ -125,7 +133,11 @@ export const StudentsPage: React.FC = () => {
       },
       { total: 0, active: 0, graduated: 0, withdrawn: 0, inactive: 0 }
     );
-    return totals;
+    return {
+      ...totals,
+      activeRate: totals.total ? (totals.active / totals.total) * 100 : 0,
+      classes: new Set(data.map((row) => row.class_name).filter(Boolean)).size,
+    };
   }, [data]);
 
   const studentStatusData = useMemo(() => [
@@ -137,17 +149,29 @@ export const StudentsPage: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* 1. Global Page-Level Filter Bar */}
       <PageFilterBar
         title="Student Analytics Filters"
-        description="Filter all student charts, population metrics, and tables across this page by academic year and department."
+        description="These filters apply to the population charts, status metrics, and summary table."
+        fields={["academic_year", "department", "class_name", "status"]}
         availableYears={availableYears}
         availableDepts={availableDepts}
+        options={{
+          class_name: Array.from(new Set(data.map((row) => row.class_name).filter(Boolean) as string[])),
+          status: Array.from(new Set(data.map((row) => row.status).filter(Boolean))),
+        }}
       />
+      {error && <div role="alert" className="rounded-lg border border-danger-border bg-danger-bg p-3 text-sm text-danger">{error}</div>}
 
-      {/* 2. Visual Charts with Individual Chart Filters */}
-      {data.length > 0 && (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="analytics-kpi-panel lg:col-span-1">
+          <AnalyticsKpi label="Students" value={studentKpis.total.toLocaleString()} detail="In the selected population" icon={<Users size={20} />} featured loading={loading} />
+          <AnalyticsKpi label="Active" value={studentKpis.active.toLocaleString()} detail={`${studentKpis.activeRate.toFixed(1)}% of selected students`} icon={<UserCheck size={20} />} tone="success" loading={loading} />
+          <AnalyticsKpi label="Classes" value={studentKpis.classes.toLocaleString()} detail="Represented in this view" icon={<GraduationCap size={20} />} tone="info" loading={loading} />
+          <AnalyticsKpi label="Withdrawn" value={studentKpis.withdrawn.toLocaleString()} detail={`${studentKpis.graduated.toLocaleString()} graduated`} icon={<UserMinus size={20} />} tone={studentKpis.withdrawn ? "warning" : "primary"} loading={loading} />
+        </div>
+
+        {data.length > 0 && (
+          <>
           {/* Chart 1: Population by Class (2 columns) */}
           <div className="card p-3 lg:col-span-2">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -170,7 +194,7 @@ export const StudentsPage: React.FC = () => {
             </div>
             <div className="analytics-chart">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={Object.values(chartData)} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
+                <BarChart data={Object.values(chartData)} margin={{ top: 8, right: 0, left: 0, bottom: 8 }}>
                   <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="3 3" />
                   <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 11 }} />
                   <YAxis axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 11 }} />
@@ -188,60 +212,25 @@ export const StudentsPage: React.FC = () => {
               className="mt-2"
               items={[
                 ...(classChartMetric === "both" || classChartMetric === "total"
-                  ? [{ label: "Indigo: Total students", color: "var(--chart-primary)" }]
+                  ? [{ label: "Total students", color: "var(--chart-primary)" }]
                   : []),
                 ...(classChartMetric === "both" || classChartMetric === "active"
-                  ? [{ label: "Charcoal: Active students", color: "var(--chart-secondary)" }]
+                  ? [{ label: "Active students", color: "var(--chart-secondary)" }]
                   : []),
               ]}
             />
           </div>
 
-          {/* Student KPIs and status distribution (1 column) */}
-          <div className="grid grid-cols-2 gap-3 bg-bg-card p-3 rounded-md shadow-md">
-            <div className="bg-linear-to-br from-primary/80 to-primary rounded-md p-4 flex flex-col justify-between">
-              <div className="flex justify-between w-full"><span className="text-xs text-text-inverse">Total Students</span><Users size={20} className="text-text-inverse" /></div>
-              <span className="text-2xl font-bold text-text-inverse">{studentKpis.total.toLocaleString()}</span>
-              <span className="text-xs text-text-inverse">Population records</span>
-            </div>
-            <div className="bg-bg-muted rounded-md p-4 flex flex-col justify-between">
-              <div className="flex justify-between w-full"><span className="text-xs">Active</span><UserCheck size={20} /></div>
-              <span className="text-2xl font-bold">{studentKpis.active.toLocaleString()}</span>
-              <span className="text-xs text-text-muted">{studentKpis.total ? ((studentKpis.active / studentKpis.total) * 100).toFixed(1) : "0"}% of population</span>
-            </div>
-            <div className="bg-bg-muted rounded-md p-4 flex flex-col justify-between">
-              <div className="flex justify-between w-full"><span className="text-xs">Graduated</span><GraduationCap size={20} /></div>
-              <span className="text-2xl font-bold">{studentKpis.graduated.toLocaleString()}</span>
-              <span className="text-xs text-text-muted">Graduated records</span>
-            </div>
-            <div className="bg-bg-muted rounded-md p-4 flex flex-col justify-between">
-              <div className="flex justify-between w-full"><span className="text-xs">Withdrawn</span><UserMinus size={20} /></div>
-              <span className="text-2xl font-bold">{studentKpis.withdrawn.toLocaleString()}</span>
-              <span className="text-xs text-text-muted">Withdrawn records</span>
-            </div>
-          </div>
-
           <div className="card p-3 rounded-md shadow-md flex flex-col gap-3">
             <h3 className="font-bold text-sm mb-1">Student Status Distribution</h3>
-            <p className="text-xs text-text-muted">Pie chart — Indigo is Active, Emerald is Graduated, Sky is Inactive, and Rose is Withdrawn.</p>
-            <div className="h-full items-center justify-center bg-primary-light rounded-md p-2">
-              {studentStatusData.length > 0 ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie data={studentStatusData} cx="50%" cy="50%" innerRadius={55} outerRadius={85} paddingAngle={4} cornerRadius={8} nameKey="name" dataKey="value" stroke="none" />
-                    <Tooltip contentStyle={{ backgroundColor: "var(--chart-tooltip-bg)", border: "1px solid var(--chart-tooltip-border)", borderRadius: "10px", color: "var(--chart-tooltip-text)" }} />
-                  </PieChart>
-                </ResponsiveContainer>
-              ) : (
-                <div className="h-full flex items-center justify-center text-xs text-text-muted">No student status records</div>
-              )}
-            </div>
+            <p className="text-xs text-text-muted">Student count by current status. Hover to view each count and share.</p>
+            <AnalyticsPieChart data={studentStatusData} />
             <ChartLegend
               items={[
-                { label: "Indigo: Active", color: "var(--chart-primary)" },
-                { label: "Emerald: Graduated", color: "var(--chart-emerald)" },
-                { label: "Sky: Inactive", color: "var(--chart-sky)" },
-                { label: "Rose: Withdrawn", color: "var(--chart-rose)" },
+                { label: "Active", color: "var(--chart-primary)" },
+                { label: "Graduated", color: "var(--chart-emerald)" },
+                { label: "Inactive", color: "var(--chart-sky)" },
+                { label: "Withdrawn", color: "var(--chart-rose)" },
               ]}
             />
           </div>
@@ -268,10 +257,10 @@ export const StudentsPage: React.FC = () => {
             </div>
             <div className="analytics-chart">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={Object.values(annualData)} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
+                <LineChart data={Object.values(annualData)} margin={{ top: 8, right: 12, left: 12, bottom: 8 }}>
                   <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="3 3" />
                   <XAxis dataKey="year" axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 11 }} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 11 }} />
+                  <YAxis width={64} axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 11 }} />
                   <Tooltip contentStyle={{ backgroundColor: "var(--chart-tooltip-bg)", border: "1px solid var(--chart-tooltip-border)", borderRadius: "10px", color: "var(--chart-tooltip-text)" }} />
                   <Line type="monotone" dataKey="students" name="Students" stroke="var(--chart-primary)" strokeWidth={3} dot={{ r: 4, fill: "var(--chart-primary)", stroke: "var(--chart-tooltip-bg)", strokeWidth: 2 }} />
                 </LineChart>
@@ -279,12 +268,13 @@ export const StudentsPage: React.FC = () => {
             </div>
             <ChartLegend
               className="mt-2"
-              items={[{ label: "Indigo: Student population", color: "var(--chart-primary)" }]}
+              items={[{ label: "Student population", color: "var(--chart-primary)" }]}
             />
           </div>
 
-        </div>
-      )}
+          </>
+        )}
+      </div>
 
       {/* 3. Student Table with Local Table Filter Bar & Pagination */}
       <div className="card p-3">
@@ -348,7 +338,7 @@ export const StudentsPage: React.FC = () => {
             <div className="table-container">
               <table className="dwbi-table">
                 <thead>
-                  <tr>
+                  <tr className="bg-primary text-xs font-semibold uppercase tracking-wide text-text-inverse rounded-2xl">
                     <th>Academic Year</th>
                     <th>Group</th>
                     <th>Status</th>
@@ -361,7 +351,7 @@ export const StudentsPage: React.FC = () => {
                       key={i}
                       tabIndex={0}
                       aria-label={`View details for ${r.class_name || r.department_name || r.academic_year}`}
-                      className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-border-focus"
+                      className="cursor-pointer rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-border-focus"
                       onClick={() => setSelectedRow(r)}
                       onKeyDown={(event) => {
                         if (event.key === "Enter" || event.key === " ") {

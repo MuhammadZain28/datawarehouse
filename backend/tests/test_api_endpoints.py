@@ -1,5 +1,7 @@
 import uuid
+
 from fastapi.testclient import TestClient
+
 from app.main import app
 
 client = TestClient(app)
@@ -9,6 +11,28 @@ def test_health_check():
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json()["status"] == "healthy"
+
+
+def test_attendance_risk_threshold_rejects_out_of_range_value():
+    login_response = client.post(
+        "/api/v1/auth/login",
+        json={"username_or_email": "admin", "password": "12345678"},
+    )
+    assert login_response.status_code == 200
+    headers = {"Authorization": f"Bearer {login_response.json()['access_token']}"}
+
+    response = client.get(
+        "/api/v1/dashboard/attendance?risk_threshold=101",
+        headers=headers,
+    )
+
+    assert response.status_code == 422
+    valid_response = client.get(
+        "/api/v1/dashboard/attendance?risk_threshold=65",
+        headers=headers,
+    )
+    assert valid_response.status_code == 200
+    assert "at_risk_students" in valid_response.json()
 
 
 def test_auth_and_etl_workflow():

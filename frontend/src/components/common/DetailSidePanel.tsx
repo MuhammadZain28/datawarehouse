@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 type DetailSidePanelProps = {
   title: string;
   row: object | null;
+  formatters?: Partial<Record<string, (value: unknown) => string>>;
   onClose: () => void;
 };
 
@@ -19,7 +20,7 @@ const formatValue = (value: unknown) => {
   return String(value);
 };
 
-export const DetailSidePanel: React.FC<DetailSidePanelProps> = ({ title, row, onClose }) => {
+export const DetailSidePanel: React.FC<DetailSidePanelProps> = ({ title, row, formatters, onClose }) => {
   useEffect(() => {
     if (!row) return;
 
@@ -69,7 +70,7 @@ export const DetailSidePanel: React.FC<DetailSidePanelProps> = ({ title, row, on
                 {typeof value === "object" && value !== null ? (
                   <pre className="overflow-x-auto whitespace-pre-wrap font-sans">{formatValue(value)}</pre>
                 ) : (
-                  formatValue(value)
+                  formatters?.[key]?.(value) ?? formatValue(value)
                 )}
               </dd>
             </div>

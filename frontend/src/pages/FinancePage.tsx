@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { api } from "../api/client";
 import { useDashboardFilters } from "../context/DashboardFilterContext";
 import { CircleDollarSign, Landmark, ReceiptText, TriangleAlert } from "lucide-react";
@@ -8,8 +8,6 @@ import {
   CartesianGrid,
   Line,
   LineChart,
-  Pie,
-  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -19,21 +17,44 @@ import { PageFilterBar, SectionFilterBar, InlineSelect, InlineSearch } from "../
 import { Pagination } from "../components/common/Pagination";
 import { ChartLegend } from "../components/common/ChartLegend";
 import { DetailSidePanel } from "../components/common/DetailSidePanel";
+import { AnalyticsKpi } from "../components/common/AnalyticsKpi";
+import { AnalyticsPieChart } from "../components/common/AnalyticsPieChart";
+import { formatRupees } from "../utils/format";
 
-const PIE_COLORS = {
-  "Cash": "var(--chart-primary)",
-  "Online": "var(--chart-secondary)",
-  "Unknown": "var(--chart-amber)"
+const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  CASH: "Cash",
+  ONLINE: "Online",
+  BANK_TRANSFER: "Bank transfer",
+  CHEQUE: "Cheque",
+  CARD: "Card",
+  OTHER: "Other",
+  UNKNOWN: "Unknown",
 };
 
-const METHODS = {
-  "CASH": "Cash",
-  "ONLINE": "Online",
-  "BANK_TRANSFER": "Online",
-  "CARD": "Online",
-  "CHEQUE": "Cash",
-  "UNKNOWN": "Unknown"
+const PAYMENT_METHOD_COLORS: Record<string, string> = {
+  CASH: "var(--chart-primary)",
+  ONLINE: "var(--chart-secondary)",
+  BANK_TRANSFER: "var(--chart-indigo)",
+  CHEQUE: "var(--chart-amber)",
+  CARD: "var(--chart-emerald)",
+  OTHER: "var(--chart-sky)",
+  UNKNOWN: "var(--chart-slate)",
 };
+
+const FINANCIAL_DETAIL_FIELDS = [
+  "total_invoiced",
+  "total_collected",
+  "total_outstanding",
+  "amount_collected",
+  "amount_due",
+  "amount_paid",
+  "outstanding_balance",
+];
+const formatFinancialDetail = (value: unknown) =>
+  value === null || value === undefined || value === "" ? "—" : formatRupees(Number(value));
+const financialDetailFormatters = Object.fromEntries(
+  FINANCIAL_DETAIL_FIELDS.map((field) => [field, formatFinancialDetail])
+);
 
 export const FinancePage: React.FC = () => {
   const [finance, setFinance] = useState<{ summary: any[]; monthly_collections: any[] }>({
@@ -41,6 +62,7 @@ export const FinancePage: React.FC = () => {
     monthly_collections: [],
   });
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const { filters } = useDashboardFilters();
 
   // Chart-specific states
@@ -60,14 +82,17 @@ export const FinancePage: React.FC = () => {
   const [monthlySearch, setMonthlySearch] = useState<string>("");
   const [monthlyPage, setMonthlyPage] = useState<number>(1);
   const [selectedDetail, setSelectedDetail] = useState<{ title: string; row: Record<string, unknown> } | null>(null);
-  const monthDefaultInitialized = useRef(false);
-
   const PAGE_SIZE = 20;
 
   useEffect(() => {
     setLoading(true);
+    setError(null);
     api.getFinanceAnalytics(filters)
       .then(setFinance)
+      .catch((err) => {
+        setFinance({ summary: [], monthly_collections: [] });
+        setError(err.message || "Financial analytics could not be loaded.");
+      })
       .finally(() => setLoading(false));
   }, [filters]);
 
@@ -113,16 +138,6 @@ export const FinancePage: React.FC = () => {
           || (monthNumbers[monthB.toLowerCase()] || 0) - (monthNumbers[monthA.toLowerCase()] || 0);
       });
   }, [finance.monthly_collections]);
-  const latestMonth = availableMonths[0] || "";
-
-  useEffect(() => {
-    if (!availableMonths.length) return;
-    if (!monthDefaultInitialized.current || (monthlyMonthFilter && !availableMonths.includes(monthlyMonthFilter))) {
-      setMonthlyMonthFilter(latestMonth);
-      monthDefaultInitialized.current = true;
-    }
-  }, [availableMonths, latestMonth, monthlyMonthFilter]);
-
   // 1. Chart 1 Data: Invoiced vs Collected
   const chartData = useMemo(() => {
     return finance.summary.map((row) => ({
@@ -156,15 +171,16 @@ export const FinancePage: React.FC = () => {
       finance.monthly_collections.reduce<
         Record<string, { name: string; value: number; fill: string }>
       >((result, row) => {
-        const name = METHODS[String(row.payment_method || "Unknown").toUpperCase() as keyof typeof METHODS] || "Other";
+        const rawMethod = String(row.payment_method || "UNKNOWN").toUpperCase();
+        const method = PAYMENT_METHOD_LABELS[rawMethod] ? rawMethod : "OTHER";
 
-        result[name] = result[name] || {
-          name,
+        result[method] = result[method] || {
+          name: PAYMENT_METHOD_LABELS[method],
           value: 0,
-          fill: PIE_COLORS[name as keyof typeof PIE_COLORS] ?? PIE_COLORS.Unknown,
+          fill: PAYMENT_METHOD_COLORS[method],
         };
 
-        result[name].value += Number(row.amount_collected) || 0;
+        result[method].value += Number(row.amount_collected) || 0;
 
         return result;
       }, {})
@@ -178,15 +194,25 @@ export const FinancePage: React.FC = () => {
         totals.collected += Number(row.total_collected) || 0;
         totals.outstanding += Number(row.total_outstanding) || 0;
         totals.overdue += Number(row.overdue_invoices) || 0;
+        totals.invoices += Number(row.invoice_count) || 0;
         return totals;
       },
-      { invoiced: 0, collected: 0, outstanding: 0, overdue: 0 }
+      { invoiced: 0, collected: 0, outstanding: 0, overdue: 0, invoices: 0 }
+    );
+    const collections = finance.monthly_collections.reduce(
+      (totals, row) => {
+        totals.payments += Number(row.payment_count) || 0;
+        totals.latePayments += Number(row.late_payments) || 0;
+        return totals;
+      },
+      { payments: 0, latePayments: 0 }
     );
     return {
       ...summary,
+      ...collections,
       collectionRate: summary.invoiced ? (summary.collected / summary.invoiced) * 100 : 0,
     };
-  }, [finance.summary]);
+  }, [finance]);
 
   // 4. Filtered & Paginated Fee Summary Table Data
   const filteredSummary = useMemo(() => {
@@ -241,40 +267,27 @@ export const FinancePage: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* 1. Global Page-Level Filter Bar */}
       <PageFilterBar
         title="Finance Analytics Filters"
-        description="Filter invoice balances, revenue collections, and transaction streams across this page by academic year and department."
+        description="These filters apply to invoiced balances, collection trends, and finance KPIs."
+        fields={["academic_year", "department", "class_name"]}
         availableYears={availableYears}
         availableDepts={availableDepts}
+        options={{
+          class_name: Array.from(new Set(finance.summary.map((row) => row.class_name).filter(Boolean) as string[])),
+        }}
       />
+      {error && <div role="alert" className="rounded-lg border border-danger-border bg-danger-bg p-3 text-sm text-danger">{error}</div>}
 
-      {/* 2. Visual Charts with Chart Filters */}
-      {finance.summary.length > 0 && (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="analytics-kpi-panel lg:col-span-1">
+          <AnalyticsKpi label="Collected" value={formatRupees(financeKpis.collected)} detail={`${financeKpis.collectionRate.toFixed(1)}% of invoiced · ${financeKpis.payments.toLocaleString()} payments (${financeKpis.latePayments.toLocaleString()} late)`} icon={<CircleDollarSign size={20} />} tone="success" featured loading={loading} />
+          <AnalyticsKpi label="Invoiced" value={formatRupees(financeKpis.invoiced)} detail="Billed amount" icon={<ReceiptText size={20} />} tone="info" loading={loading} />
+          <AnalyticsKpi label="Outstanding" value={formatRupees(financeKpis.outstanding)} detail={`${financeKpis.invoices.toLocaleString()} invoices`} icon={<Landmark size={20} />} tone={financeKpis.outstanding ? "warning" : "success"} loading={loading} />
+          <AnalyticsKpi label="Overdue invoices" value={financeKpis.overdue.toLocaleString()} detail="Past due with a balance" icon={<TriangleAlert size={20} />} tone={financeKpis.overdue ? "danger" : "success"} loading={loading} />
+        </div>
 
-          <div className="grid grid-cols-2 gap-3 p-4 bg-bg-card rounded-md shadow-md">
-            <div className="bg-linear-to-br from-primary/80 to-primary rounded-md p-4 flex flex-col justify-between">
-              <div className="flex justify-between w-full"><span className="text-xs text-text-inverse">Collected</span><CircleDollarSign size={20} className="text-text-inverse" /></div>
-              <span className="text-2xl font-bold text-text-inverse">${financeKpis.collected.toLocaleString()}</span>
-              <span className="text-xs text-text-inverse">{financeKpis.collectionRate.toFixed(1)}% collection</span>
-            </div>
-            <div className="bg-bg-muted rounded-md p-4 flex flex-col justify-between">
-              <div className="flex justify-between w-full"><span className="text-xs">Invoiced</span><ReceiptText size={20} /></div>
-              <span className="text-2xl font-bold">${financeKpis.invoiced.toLocaleString()}</span>
-              <span className="text-xs text-text-muted">Total billing</span>
-            </div>
-            <div className="bg-bg-muted rounded-md p-4 flex flex-col justify-between">
-              <div className="flex justify-between w-full"><span className="text-xs">Outstanding</span><Landmark size={20} /></div>
-              <span className="text-2xl font-bold">${financeKpis.outstanding.toLocaleString()}</span>
-              <span className="text-xs text-text-muted">Open balance</span>
-            </div>
-            <div className="bg-bg-muted rounded-md p-4 flex flex-col justify-between">
-              <div className="flex justify-between w-full"><span className="text-xs">Overdue</span><TriangleAlert size={20} /></div>
-              <span className="text-2xl font-bold text-danger">{financeKpis.overdue.toLocaleString()}</span>
-              <span className="text-xs text-text-muted">Overdue invoices</span>
-            </div>
-          </div>
+        {finance.summary.length > 0 && (
           <div className="card p-3 lg:col-span-2">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h3 className="font-bold">Invoiced vs Collected</h3>
@@ -296,14 +309,14 @@ export const FinancePage: React.FC = () => {
             </div>
             <div className="analytics-chart">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
+                <BarChart data={chartData} margin={{ top: 8, right: 12, left: 12, bottom: 8 }}>
                   <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="3 3" />
                   <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 11 }} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 11 }} tickFormatter={(value) => `$${Number(value).toLocaleString()}`} />
+                  <YAxis width={104} axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 11 }} tickFormatter={(value) => formatRupees(Number(value))} />
                   <Tooltip
                     cursor={{ fill: "var(--chart-hover)", opacity: 0.25 }}
                     contentStyle={{ backgroundColor: "var(--chart-tooltip-bg)", border: "1px solid var(--chart-tooltip-border)", borderRadius: "10px", color: "var(--chart-tooltip-text)" }}
-                    formatter={(value: any, name: any) => [`$${Number(value ?? 0).toLocaleString()}`, name]}
+                    formatter={(value: any, name: any) => [formatRupees(Number(value ?? 0)), name]}
                   />
                   {(invoiceBarMetric === "both" || invoiceBarMetric === "invoiced") && (
                     <Bar dataKey="invoiced" name="Invoiced" fill="var(--chart-primary)" radius={[5, 5, 0, 0]} />
@@ -318,22 +331,22 @@ export const FinancePage: React.FC = () => {
               className="mt-2"
               items={[
                 ...(invoiceBarMetric === "both" || invoiceBarMetric === "invoiced"
-                  ? [{ label: "Indigo: Invoiced amount", color: "var(--chart-primary)" }]
+                  ? [{ label: "Invoiced amount", color: "var(--chart-primary)" }]
                   : []),
                 ...(invoiceBarMetric === "both" || invoiceBarMetric === "collected"
-                  ? [{ label: "Charcoal: Collected amount", color: "var(--chart-secondary)" }]
+                  ? [{ label: "Collected amount", color: "var(--chart-secondary)" }]
                   : []),
               ]}
             />
           </div>
 
-        </div>
-      )}
+        )}
+      </div>
 
       {finance.monthly_collections.length > 0 && (
-        <div className="grid gap-6 grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           {/* Monthly Trend Chart */}
-          <div className="card p-3 col-span-2">
+          <div className="card p-3 lg:col-span-2">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h3 className="font-bold">Monthly Collection Trend</h3>
               <p className="w-full text-xs text-text-muted">Line chart — compares monthly collected fees (month vs. Rs. collected).</p>
@@ -357,14 +370,14 @@ export const FinancePage: React.FC = () => {
             </div>
             <div className="analytics-chart">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={monthlyData} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
+                <LineChart data={monthlyData} margin={{ top: 8, right: 12, left: 12, bottom: 8 }}>
                   <CartesianGrid vertical={false} stroke="var(--chart-grid)" strokeDasharray="3 3" />
                   <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 11 }} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 11 }} tickFormatter={(value) => `$${Number(value).toLocaleString()}`} />
+                  <YAxis width={104} axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 11 }} tickFormatter={(value) => formatRupees(Number(value))} />
                   <Tooltip
                     cursor={{ stroke: "var(--chart-grid)", strokeDasharray: "3 3" }}
                     contentStyle={{ backgroundColor: "var(--chart-tooltip-bg)", border: "1px solid var(--chart-tooltip-border)", borderRadius: "10px", color: "var(--chart-tooltip-text)" }}
-                    formatter={(value: any) => [`$${Number(value ?? 0).toLocaleString()}`, "Collected"]}
+                    formatter={(value: any) => [formatRupees(Number(value ?? 0)), "Collected"]}
                   />
                   <Line type="monotone" dataKey="collected" stroke="var(--chart-primary)" strokeWidth={3} dot={{ r: 4, fill: "var(--chart-primary)", stroke: "var(--chart-tooltip-bg)", strokeWidth: 2 }} />
                 </LineChart>
@@ -372,52 +385,18 @@ export const FinancePage: React.FC = () => {
             </div>
             <ChartLegend
               className="mt-2"
-              items={[{ label: "Indigo: Monthly collected amount", color: "var(--chart-primary)" }]}
+              items={[{ label: "Monthly collected amount", color: "var(--chart-primary)" }]}
             />
           </div>
 
           {/* Collections by Payment Method */}
           <div className="card p-3">
             <h3 className="font-bold mb-4">Collections by Payment Method</h3>
-            <p className="text-xs text-text-muted mb-3">Pie chart — Indigo is Cash, Charcoal is Online/Bank/Card, and Amber is Unknown.</p>
-            <div className="analytics-chart">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={paymentMethodData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={55}
-                    outerRadius={85}
-                    paddingAngle={4}
-                    cornerRadius={8}
-                    nameKey="name"
-                    dataKey="value"
-                    stroke="none"
-                    label={true}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "var(--chart-tooltip-bg)",
-                      border: "1px solid var(--chart-tooltip-border)",
-                      borderRadius: "10px",
-                      color: "var(--chart-tooltip-text)",
-                    }}
-                    formatter={(value: any, name: any) => [
-                      `$${Number(value ?? 0).toLocaleString()}`,
-                      name,
-                    ]}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
+            <p className="text-xs text-text-muted mb-3">Collected amount by each payment method. Hover to see the amount and share.</p>
+            <AnalyticsPieChart data={paymentMethodData} formatValue={formatRupees} />
             <ChartLegend
               className="mt-2"
-              items={[
-                { label: "Indigo: Cash", color: "var(--chart-primary)" },
-                { label: "Charcoal: Online / bank / card", color: "var(--chart-secondary)" },
-                { label: "Amber: Unknown method", color: "var(--chart-amber)" },
-              ]}
+              items={paymentMethodData.map((item) => ({ label: item.name, color: item.fill }))}
             />
           </div>
         </div>
@@ -500,9 +479,9 @@ export const FinancePage: React.FC = () => {
                     >
                       <td>{row.academic_year}</td>
                       <td><strong>{row.class_name}</strong></td>
-                      <td>${Number(row.total_invoiced).toLocaleString()}</td>
-                      <td><strong className="text-success">${Number(row.total_collected).toLocaleString()}</strong></td>
-                      <td><strong className={Number(row.total_outstanding) > 0 ? "text-danger" : "text-text-main"}>${Number(row.total_outstanding).toLocaleString()}</strong></td>
+                      <td>{formatRupees(Number(row.total_invoiced))}</td>
+                      <td><strong className="text-success">{formatRupees(Number(row.total_collected))}</strong></td>
+                      <td><strong className={Number(row.total_outstanding) > 0 ? "text-danger" : "text-text-main"}>{formatRupees(Number(row.total_outstanding))}</strong></td>
                     </tr>
                   ))}
                 </tbody>
@@ -530,7 +509,7 @@ export const FinancePage: React.FC = () => {
           title="Filter Payment Transactions"
           scopeLabel="TABLE FILTER"
           onReset={() => {
-            setMonthlyMonthFilter(latestMonth);
+            setMonthlyMonthFilter("");
             setMonthlyMethodFilter("");
             setMonthlyLateFilter("");
             setMonthlySearch("");
@@ -605,7 +584,7 @@ export const FinancePage: React.FC = () => {
                     >
                       <td><strong>{m.month_name} {m.calendar_year}</strong></td>
                       <td><span className="badge badge-info">{m.payment_method.toUpperCase()}</span></td>
-                      <td><strong>${Number(m.amount_collected).toLocaleString()}</strong></td>
+                      <td><strong>{formatRupees(Number(m.amount_collected))}</strong></td>
                     </tr>
                   ))}
                 </tbody>
@@ -625,6 +604,7 @@ export const FinancePage: React.FC = () => {
       <DetailSidePanel
         title={selectedDetail?.title || "Financial details"}
         row={selectedDetail?.row || null}
+        formatters={financialDetailFormatters}
         onClose={() => setSelectedDetail(null)}
       />
     </div>

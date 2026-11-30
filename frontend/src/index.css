@@ -539,21 +539,62 @@ li {
   height: 260px;
 }
 
+.analytics-pie-chart {
+  @apply rounded-md bg-primary-light p-2;
+  height: 240px;
+}
+
 /* =========================================================
    7. KPI CARDS
 ========================================================= */
 
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
 }
 
 .kpi-card {
-  @apply rounded-lg border border-border-color bg-bg-card p-4 shadow-sm;
+  @apply rounded-md bg-bg-card p-4;
   display: flex;
   align-items: center;
   gap: 1rem;
+}
+
+.analytics-kpi-panel {
+  @apply grid grid-cols-2 gap-2;
+}
+
+.analytics-kpi-card {
+  @apply rounded-md p-3;
+  min-height: 132px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.kpi-card-primary {
+  background-color: var(--color-primary);
+  background-image: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--color-primary) 80%, var(--color-bg-card)),
+    var(--color-primary)
+  );
+  border-color: var(--color-primary);
+}
+
+.kpi-card-primary .kpi-label,
+.kpi-card-primary .kpi-val,
+.kpi-card-primary .kpi-detail,
+.kpi-card-primary .text-text-muted {
+  color: var(--color-text-inverse);
+}
+
+.kpi-card-primary .kpi-icon {
+  background-color: rgb(255 255 255 / 16%);
+  color: var(--color-text-inverse);
 }
 
 .kpi-card :last-child {
@@ -625,6 +666,12 @@ li {
 .kpi-icon-primary {
   background-color: var(--color-primary-light);
   color: var(--color-primary);
+}
+
+@media (max-width: 640px) {
+  .kpi-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* =========================================================
@@ -768,15 +815,42 @@ select.input-field {
 ========================================================= */
 
 .table-container {
-  @apply overflow-x-auto;
+  @apply overflow-auto rounded-xl bg-bg-card shadow-sm;
+  max-height: min(65vh, 560px);
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.table-container:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
 }
 
 .dwbi-table {
-  @apply w-full border-collapse text-left text-sm;
+  @apply w-full text-left text-sm;
+  border-collapse: separate;
+  border-spacing: 0 0.5rem;
 }
 
-.dwbi-table th {
+.dwbi-table thead {
   @apply bg-primary text-xs font-semibold uppercase tracking-wide text-text-inverse;
+}
+
+.dwbi-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background-color: var(--color-primary);
+}
+
+.dwbi-table thead th:first-child {
+  border-top-left-radius: var(--radius-sm);
+  border-bottom-left-radius: var(--radius-sm);
+}
+
+.dwbi-table thead th:last-child {
+  border-top-right-radius: var(--radius-sm);
+  border-bottom-right-radius: var(--radius-sm);
 }
 
 .dwbi-table td,
@@ -784,16 +858,27 @@ select.input-field {
   @apply px-4 py-3;
 }
 
+.dwbi-table tbody td {
+  background-color: var(--color-bg-muted);
+}
+
+.dwbi-table tbody td:first-child {
+  border-top-left-radius: var(--radius-sm);
+  border-bottom-left-radius: var(--radius-sm);
+}
+
+.dwbi-table tbody td:last-child {
+  border-top-right-radius: var(--radius-sm);
+  border-bottom-right-radius: var(--radius-sm);
+}
+
 .dwbi-table tbody tr {
-  @apply transition-colors hover:bg-bg-inset;
+  @apply transition-colors;
+  box-shadow: var(--shadow-sm);
 }
 
-.dwbi-table tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-.dwbi-table tbody tr:nth-child(even) {
-  @apply bg-primary-light;
+.dwbi-table tbody tr:hover td {
+  background-color: var(--color-bg-inset);
 }
 
 /* =========================================================
@@ -842,10 +927,10 @@ select.input-field {
    14. DARK MODE OVERRIDES
 ========================================================= */
 
-.dark .table-container ::-webkit-scrollbar-track {
+.dark .table-container::-webkit-scrollbar-track {
   background: var(--color-border-color);
 }
 
-.dark .table-container ::-webkit-scrollbar-thumb {
+.dark .table-container::-webkit-scrollbar-thumb {
   background: var(--color-border-color);
 }
