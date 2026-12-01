@@ -178,13 +178,13 @@ export const StudentsPage: React.FC = () => {
               <h3 className="font-bold">Student Population by Class</h3>
               <p className="w-full text-xs text-text-muted">Bar chart — compares total students with active students for each class or department.</p>
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                <span className="chart-filter-badge">
                   CHART FILTER
                 </span>
                 <select
                   value={classChartMetric}
                   onChange={(e) => setClassChartMetric(e.target.value as any)}
-                  className="h-7 text-xs rounded border border-border-color bg-bg-card px-2 text-text-main focus:outline-none"
+                  className="chart-filter-control"
                 >
                   <option value="both">All (Total & Active)</option>
                   <option value="total">Total Students Only</option>
@@ -240,13 +240,13 @@ export const StudentsPage: React.FC = () => {
               <h3 className="font-bold">Annual Student Population</h3>
               <p className="w-full text-xs text-text-muted">Line chart — compares student population (values) across academic years (this year vs. previous years).</p>
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                <span className="chart-filter-badge">
                   CHART FILTER
                 </span>
                 <select
                   value={annualChartStatus}
                   onChange={(e) => setAnnualChartStatus(e.target.value)}
-                  className="h-7 text-xs rounded border border-border-color bg-bg-card px-2 text-text-main focus:outline-none"
+                  className="chart-filter-control"
                 >
                   <option value="">All Statuses</option>
                   <option value="active">Active Only</option>
@@ -351,7 +351,7 @@ export const StudentsPage: React.FC = () => {
                       key={i}
                       tabIndex={0}
                       aria-label={`View details for ${r.class_name || r.department_name || r.academic_year}`}
-                      className="cursor-pointer rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-border-focus"
+                      className="cursor-pointer rounded-2xl focus-visible:outline-2 focus-visible:outline-border-focus"
                       onClick={() => setSelectedRow(r)}
                       onKeyDown={(event) => {
                         if (event.key === "Enter" || event.key === " ") {

@@ -368,7 +368,7 @@ export const DataQualityPage: React.FC = () => {
                       key={rej.rejected_id}
                       tabIndex={0}
                       aria-label={`View details for rejected ${rej.entity} record ${rej.row_number}`}
-                      className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-border-focus"
+                      className="cursor-pointer focus-visible:outline-2 focus-visible:outline-border-focus"
                       onClick={() => setSelectedRejection(rej)}
                       onKeyDown={(event) => {
                         if (event.key === "Enter" || event.key === " ") {

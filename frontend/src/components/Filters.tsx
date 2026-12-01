@@ -81,8 +81,8 @@ export const PageFilterBar: React.FC<PageFilterBarProps> = ({
   const hasActiveFilters = fields.some((field) => Boolean(filters[field]));
 
   return (
-    <section className={`rounded-xl border border-border-color bg-bg-card p-4 shadow-sm ${className}`}>
-      <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+    <section className={`rounded-lg border border-border-color bg-bg-card p-4 shadow-sm ${className}`}>
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-2.5">
         <div>
           <div className="flex items-center gap-2">
             <FilterIcon size={16} className="text-primary" />
@@ -106,7 +106,7 @@ export const PageFilterBar: React.FC<PageFilterBarProps> = ({
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
         {fields.map((field) => {
           const fieldLabel = FILTER_FIELDS[field].label;
           const choices = fieldOptions[field] || [];
@@ -116,7 +116,7 @@ export const PageFilterBar: React.FC<PageFilterBarProps> = ({
 
           return (
             <div className="flex min-w-0 flex-col gap-1" key={field}>
-              <label htmlFor={`page-filter-${field}`} className="text-[11px] font-semibold text-text-muted">
+              <label htmlFor={`page-filter-${field}`} className="text-xs font-semibold text-text-muted">
                 {fieldLabel}
               </label>
               {canSelect ? (
@@ -124,7 +124,7 @@ export const PageFilterBar: React.FC<PageFilterBarProps> = ({
                   id={`page-filter-${field}`}
                   value={filters[field] || ""}
                   onChange={(event) => setFilter(field, event.target.value)}
-                  className="h-10 w-full rounded-lg border border-border-input bg-bg-card px-3 text-xs text-text-main focus:border-border-focus focus:outline-none focus:ring-2 focus:ring-border-focus"
+                  className="h-9 w-full rounded-md border border-border-input bg-bg-card px-3 text-xs text-text-main transition-colors focus:border-border-focus focus:outline-none focus:ring-2 focus:ring-border-focus"
                 >
                   <option value="">{FILTER_ALL_LABELS[field]}</option>
                   {sortedChoices.map((choice) => (
@@ -140,7 +140,7 @@ export const PageFilterBar: React.FC<PageFilterBarProps> = ({
                   min={field === "date_to" ? filters.date_from : undefined}
                   max={field === "date_from" ? filters.date_to : undefined}
                   onChange={(event) => setFilter(field, event.target.value)}
-                  className="h-10 w-full rounded-lg border border-border-input bg-bg-card px-3 text-xs text-text-main focus:border-border-focus focus:outline-none focus:ring-2 focus:ring-border-focus"
+                  className="h-9 w-full rounded-md border border-border-input bg-bg-card px-3 text-xs text-text-main transition-colors focus:border-border-focus focus:outline-none focus:ring-2 focus:ring-border-focus"
                 />
               )}
             </div>
@@ -159,23 +159,23 @@ export const SectionFilterBar: React.FC<{
   className?: string;
 }> = ({ title = "Filters", scopeLabel = "TABLE FILTER", children, onReset, className = "" }) => {
   return (
-    <div className={`flex flex-wrap items-center justify-between gap-3 p-3 bg-bg-muted/50 rounded-lg border border-border-color/60 mb-4 ${className}`}>
+    <div className={`flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-border-color bg-bg-muted/50 p-3 mb-4 ${className}`}>
       <div className="flex items-center gap-2">
         <FilterIcon size={14} className="text-primary" />
-        <span className="text-xs font-semibold text-text-main">{title}</span>
-        <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold ${
+        <span className="text-[13px] font-semibold text-text-main">{title}</span>
+        <span className={`inline-flex items-center rounded-md px-2 py-1 text-[10px] font-bold ${
           scopeLabel === "CHART FILTER" ? "bg-amber-500/10 text-amber-600 dark:text-amber-400" : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
         }`}>
           {scopeLabel}
         </span>
       </div>
-      <div className="flex flex-wrap items-center gap-2 ml-auto">
+      <div className="ml-auto flex flex-wrap items-center gap-2">
         {children}
         {onReset && (
           <button
             type="button"
             onClick={onReset}
-            className="h-8 px-2.5 text-[11px] font-medium text-text-muted hover:text-text-main hover:bg-bg-card rounded border border-border-color transition-colors"
+            className="h-9 rounded-md border border-border-color px-3 text-xs font-medium text-text-muted transition-colors hover:bg-bg-card hover:text-text-main"
           >
             Reset
           </button>
@@ -194,12 +194,12 @@ export const InlineSelect: React.FC<{
   className?: string;
 }> = ({ label, value, options, onChange, placeholder = "All", className = "" }) => {
   return (
-    <div className={`flex items-center gap-1.5 text-xs ${className}`}>
+    <div className={`flex min-w-0 items-center gap-2 text-xs ${className}`}>
       {label && <span className="font-medium text-text-muted whitespace-nowrap">{label}:</span>}
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-8 rounded-sm shadow-md bg-bg-card px-2 text-xs text-text-main focus:border-border-focus focus:outline-none font-medium"
+        className="chart-filter-control min-w-0 max-w-56"
       >
         <option value="">{placeholder}</option>
         {options.map((opt) => (
@@ -224,7 +224,7 @@ export const InlineSearch: React.FC<{
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
-      className={`h-8 w-44 sm:w-56 rounded-sm shadow-md bg-bg-card px-2.5 text-xs text-text-main focus:border-border-focus focus:outline-none ${className}`}
+      className={`chart-filter-control w-44 sm:w-56 ${className}`}
     />
   );
 };
@@ -248,7 +248,7 @@ export const Filter: React.FC<{ filterKey: keyof DashboardFilters; className?: s
   const value = draftFilters[filterKey] || "";
 
   return (
-    <div className={`flex flex-col gap-1 ${className}`}>
+    <div className={`flex flex-col gap-1.5 ${className}`}>
       <label className="text-xs font-medium text-text-secondary">{field.label}</label>
       <input
         type={field.type || "text"}
@@ -258,7 +258,7 @@ export const Filter: React.FC<{ filterKey: keyof DashboardFilters; className?: s
           setDraftFilter(filterKey, e.target.value);
           setTimeout(() => applyFilters(), 0);
         }}
-        className="h-9 rounded-sm shadow-md bg-bg-card px-2 text-xs text-text-main focus:border-border-focus focus:outline-none"
+        className="h-9 rounded-md border border-border-input bg-bg-card px-3 text-xs text-text-main transition-colors focus:border-border-focus focus:outline-none focus:ring-2 focus:ring-border-focus"
       />
     </div>
   );

@@ -207,13 +207,13 @@ export const AttendancePage: React.FC = () => {
               <h3 className="font-bold">Monthly Attendance Trend</h3>
               <p className="w-full text-xs text-text-muted">Line chart — compares attendance rate or session counts across months (month vs. selected value).</p>
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                <span className="chart-filter-badge">
                   CHART FILTER
                 </span>
                 <select
                   value={chartMetric}
                   onChange={(e) => setChartMetric(e.target.value as any)}
-                  className="h-7 text-xs rounded border border-border-color bg-bg-card px-2 text-text-main focus:outline-none"
+                  className="chart-filter-control"
                 >
                   <option value="rate">Attendance Rate (%)</option>
                   <option value="attended">Sessions Attended</option>
@@ -348,7 +348,7 @@ export const AttendancePage: React.FC = () => {
                       key={i}
                       tabIndex={0}
                       aria-label={`View attendance details for ${st.student_name}`}
-                      className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-border-focus"
+                      className="cursor-pointer focus-visible:outline-2 focus-visible:outline-border-focus"
                       onClick={() => setSelectedDetail({ title: st.student_name || st.student_number, row: st })}
                       onKeyDown={(event) => {
                         if (event.key === "Enter" || event.key === " ") {
@@ -452,7 +452,7 @@ export const AttendancePage: React.FC = () => {
                       key={i}
                       tabIndex={0}
                       aria-label={`View attendance details for ${m.month_name} ${m.calendar_year}, ${m.class_name || m.department_name}`}
-                      className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-border-focus"
+                      className="cursor-pointer focus-visible:outline-2 focus-visible:outline-border-focus"
                       onClick={() => setSelectedDetail({ title: `${m.month_name} ${m.calendar_year}`, row: m })}
                       onKeyDown={(event) => {
                         if (event.key === "Enter" || event.key === " ") {

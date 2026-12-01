@@ -106,9 +106,9 @@ The SQL file is authoritative for exact definitions. This summary does not repla
 
 ### 3.1 Schema facts every implementation must respect
 
-**Single administrator**
-- `management.admin_account` can only ever hold one row (`singleton` column with a unique `CHECK`). Deleting or truncating it is blocked by trigger, and `dwh_app` has no `DELETE`/`TRUNCATE` on it. Deactivate with `is_active`; never delete.
-- The row is **not** seeded. It is created once by a bootstrap command (see section 4.1).
+**Administrator roles**
+- `management.admin_account` supports the fixed `data_admin` and `school_admin` roles. Deleting or truncating accounts is blocked by trigger, and `dwh_app` has no `DELETE`/`TRUNCATE` on the table. Deactivate accounts with `is_active`; never delete.
+- Seed both role accounts through the backend bootstrap command using credentials configured outside source control (see section 4.1).
 
 **Audit log**
 - `management.audit_log` is append-only. Updates, deletes, and truncates are blocked by trigger and revoked from `dwh_app`. Never attempt to edit or clean it; handle retention outside the application database.
@@ -194,21 +194,21 @@ Implement the application around these functional areas, in the following order:
 
 ### Administrator model
 
-The application has only **one administrator account**.
+The application has two fixed administrator roles: **Data Admin** and **School Admin**.
+
+Data Admin has access to all application functionality. School Admin can use school analytics and imports but cannot access data-quality reports or metrics, rejection details, reconciliation results, ETL quality reports, or data-quality alerts. Enforce this boundary in backend APIs as well as frontend navigation and routes.
 
 Do not implement:
 
-- Multi-user RBAC.
-- Role assignment.
-- Permission matrices.
+- Dynamic role assignment or permission matrices.
 - Staff accounts.
 - Public registration.
 - Complex user-management modules.
 - **Multi-factor authentication (MFA/TOTP).** MFA has been removed from the requirements. The schema has no MFA columns, and the UI must have no MFA setup or verification screens.
 
-A straightforward administrator sign-in is sufficient.
+A straightforward administrator sign-in with a role returned by the authenticated session is sufficient.
 
-Do not spend significant development time on authorization infrastructure. The application is a single-administrator school analytics system, not a multi-tenant SaaS platform.
+Do not spend significant development time on authorization infrastructure. This is a school analytics system with two fixed admin roles, not a multi-tenant SaaS platform.
 
 ### 4.1 Administrator authentication baseline
 
@@ -221,7 +221,7 @@ Keep this small, but implement it correctly:
 - Lockout uses `failed_login_count` and `locked_until`, with the limit taken from the `max_failed_logins` setting. Reset the counter on success and update `last_login_at`.
 - Reject sign-in when `is_active` is false.
 - All API routes except login (and a health check) require a valid session. Enforce this on the backend, not only in the UI.
-- Create the one administrator through a **bootstrap command** (for example `python -m app.cli create-admin`) that hashes the password and inserts the single row. It must refuse to run if an admin already exists. Do not expose admin creation through the API.
+- Create the two role accounts through `python -m app.cli seed-admins`, reading credentials from backend environment variables and hashing passwords before insert. The command must not overwrite existing matching accounts. `python -m app.cli create-admin --role ...` may create one account interactively. Do not expose account creation through the API.
 - Write `management.audit_log` entries for `login`, `login_failed`, `logout`, and `password_change`. Put no passwords, tokens, or hashes in `details`.
 - Do not add JWT claims for roles or permissions.
 
@@ -891,7 +891,7 @@ Keep this proportionate:
 - Session expiry and logout revocation.
 - Protected endpoints return 401 without a valid session.
 - Password change (and that the old password stops working).
-- The bootstrap command refuses to create a second administrator.
+- The bootstrap command seeds both roles without overwriting existing accounts; School Admin is denied data-quality endpoints.
 
 ### 14.6 Frontend testing
 
@@ -950,7 +950,7 @@ At the start of every task:
 6. Summarize files changed and functionality delivered.
 7. Report tests run and their results honestly.
 8. List unresolved assumptions and known limitations.
-9. Mention any required manual setup (for example database role passwords and the first administrator account).
+9. Mention any required manual setup (for example database role passwords and configured administrator seed credentials).
 
 If a schema change is needed, explain why and wait for approval before changing `Schema.sql`.
 
@@ -960,7 +960,6 @@ If a schema change is needed, explain why and wait for approval before changing 
 
 Do not spend time building these unless explicitly requested:
 
-- Multi-user RBAC.
 - Complex permission management.
 - Multi-factor authentication.
 - Multi-tenant architecture.

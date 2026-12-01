@@ -18,6 +18,15 @@ export interface EntitiesResponse {
   entities: EntityInfo[];
 }
 
+export type AdminRole = "data_admin" | "school_admin";
+
+export interface Administrator {
+  admin_id: number;
+  username: string;
+  email: string;
+  role: AdminRole;
+}
+
 export interface UploadResponse {
   is_duplicate: boolean;
   message?: string;
@@ -46,15 +55,15 @@ export interface ValidationSummaryResponse {
   run_id: number;
   import_file_id: number;
   target_entity: string;
-  total_records: number;
   valid_records: number;
-  rejected_records: number;
-  duplicate_records: number;
-  rejection_rate: number;
-  rule_breakdown: Record<string, number>;
+  total_records?: number;
+  rejected_records?: number;
+  duplicate_records?: number;
+  rejection_rate?: number;
+  rule_breakdown?: Record<string, number>;
   column_mapping: Record<string, string>;
-  sample_rejections: RejectionError[];
-  sample_valid: Record<string, any>[];
+  sample_rejections?: RejectionError[];
+  sample_valid?: Record<string, any>[];
 }
 
 export interface ApproveResponse {
@@ -67,10 +76,10 @@ export interface ApproveResponse {
     records_inserted: number;
     records_updated: number;
     records_unchanged: number;
-    records_rejected: number;
-    expected_count: number;
-    loaded_count: number;
-    is_reconciled: boolean;
+    records_rejected?: number;
+    expected_count?: number;
+    loaded_count?: number;
+    is_reconciled?: boolean;
   };
 }
 
@@ -107,7 +116,7 @@ export interface ExecutiveOverview {
       amount_collected: number;
     }[];
   };
-  data_quality: {
+  data_quality?: {
     total_staged: number;
     total_loaded: number;
     total_duplicates: number;

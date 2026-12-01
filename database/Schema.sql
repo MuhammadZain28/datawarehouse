@@ -5,8 +5,8 @@
 -- Run as a privileged owner role on an empty database:
 --   psql -v ON_ERROR_STOP=1 -d school_dwh -f school_dwh_schema.sql
 --
--- In the real project, split this into Alembic migrations. The order here is
--- the dependency order: extensions -> management -> source -> staging ->
+-- The Alembic baseline executes this file; later migrations extend this
+-- contract. The order is extensions -> management -> source -> staging ->
 -- warehouse -> views -> roles/grants -> seed data.
 -- =============================================================================
 
@@ -46,24 +46,20 @@ END $$;
 -- 1. MANAGEMENT SCHEMA
 -- =============================================================================
 
--- 1.1 Single administrator ---------------------------------------------------
--- "singleton" + UNIQUE + CHECK guarantees at most one row; the delete trigger
--- stops the account from being removed (deactivate with is_active instead).
+-- 1.1 Administrator accounts ------------------------------------------------
 CREATE TABLE management.admin_account (
     admin_id              integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    singleton             boolean     NOT NULL DEFAULT true,
     username              citext      NOT NULL UNIQUE,
     email                 citext      NOT NULL UNIQUE,
     password_hash         text        NOT NULL,              -- Argon2id encoded hash
+    role                  text        NOT NULL CHECK (role IN ('data_admin', 'school_admin')),
     is_active             boolean     NOT NULL DEFAULT true,
     failed_login_count    smallint    NOT NULL DEFAULT 0,
     locked_until          timestamptz,
     password_changed_at   timestamptz NOT NULL DEFAULT now(),
     last_login_at         timestamptz,
     created_at            timestamptz NOT NULL DEFAULT now(),
-    updated_at            timestamptz NOT NULL DEFAULT now(),
-    CONSTRAINT admin_account_singleton CHECK (singleton),
-    CONSTRAINT admin_account_one_row   UNIQUE (singleton)
+    updated_at            timestamptz NOT NULL DEFAULT now()
 );
 CREATE TRIGGER trg_admin_updated BEFORE UPDATE ON management.admin_account
     FOR EACH ROW EXECUTE FUNCTION management.set_updated_at();
@@ -986,7 +982,7 @@ GRANT USAGE ON SCHEMA management, source, staging, warehouse TO dwh_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA management, source, staging, warehouse TO dwh_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA management, source, staging, warehouse TO dwh_app;
 REVOKE UPDATE, DELETE, TRUNCATE ON management.audit_log FROM dwh_app;       -- append-only
-REVOKE DELETE, TRUNCATE ON management.admin_account FROM dwh_app;           -- single admin is permanent
+REVOKE DELETE, TRUNCATE ON management.admin_account FROM dwh_app;           -- accounts are deactivated, never deleted
 ALTER DEFAULT PRIVILEGES IN SCHEMA source, staging, warehouse, management
     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO dwh_app;
 
@@ -1038,7 +1034,6 @@ FROM information_schema.columns
 WHERE table_schema = 'warehouse' AND table_name LIKE 'vw\_%'
 ON CONFLICT DO NOTHING;
 
--- The administrator row is NOT seeded here. The installer/backend creates it once
--- with an Argon2id hash:  INSERT INTO management.admin_account (username, email, password_hash) ...
+-- Administrator accounts are seeded by the backend CLI with Argon2id hashes.
 
 COMMIT;

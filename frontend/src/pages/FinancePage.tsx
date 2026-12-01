@@ -293,13 +293,13 @@ export const FinancePage: React.FC = () => {
               <h3 className="font-bold">Invoiced vs Collected</h3>
               <p className="w-full text-xs text-text-muted">Bar chart — compares invoiced amount with collected amount by department, class, or academic year.</p>
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                <span className="chart-filter-badge">
                   CHART FILTER
                 </span>
                 <select
                   value={invoiceBarMetric}
                   onChange={(e) => setInvoiceBarMetric(e.target.value as any)}
-                  className="h-7 text-xs rounded border border-border-color bg-bg-card px-2 text-text-main focus:outline-none"
+                  className="chart-filter-control"
                 >
                   <option value="both">Invoiced & Collected</option>
                   <option value="invoiced">Invoiced Only</option>
@@ -344,21 +344,21 @@ export const FinancePage: React.FC = () => {
       </div>
 
       {finance.monthly_collections.length > 0 && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {/* Monthly Trend Chart */}
           <div className="card p-3 lg:col-span-2">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h3 className="font-bold">Monthly Collection Trend</h3>
               <p className="w-full text-xs text-text-muted">Line chart — compares monthly collected fees (month vs. Rs. collected).</p>
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                <span className="chart-filter-badge">
                   CHART FILTER
                 </span>
                 {availableMethods.length > 0 && (
                   <select
                     value={monthlyChartMethod}
                     onChange={(e) => setMonthlyChartMethod(e.target.value)}
-                    className="h-7 text-xs rounded border border-border-color bg-bg-card px-2 text-text-main focus:outline-none"
+                    className="chart-filter-control"
                   >
                     <option value="">All Payment Methods</option>
                     {availableMethods.map((m) => (
@@ -428,7 +428,7 @@ export const FinancePage: React.FC = () => {
           )}
 
           <InlineSelect
-            label="Overdue / Overdue"
+            label="Invoice status"
             value={summaryOverdueFilter}
             options={[
               { label: "With Overdue Invoices Only", value: "has_overdue" },
@@ -468,7 +468,7 @@ export const FinancePage: React.FC = () => {
                       key={i}
                       tabIndex={0}
                       aria-label={`View fee summary details for ${row.class_name || row.department_name}`}
-                      className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-border-focus"
+                      className="cursor-pointer focus-visible:outline-2 focus-visible:outline-border-focus"
                       onClick={() => setSelectedDetail({ title: row.class_name || row.department_name || row.academic_year, row })}
                       onKeyDown={(event) => {
                         if (event.key === "Enter" || event.key === " ") {
@@ -573,7 +573,7 @@ export const FinancePage: React.FC = () => {
                       key={i}
                       tabIndex={0}
                       aria-label={`View collection details for ${m.month_name} ${m.calendar_year}`}
-                      className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-border-focus"
+                      className="cursor-pointer focus-visible:outline-2 focus-visible:outline-border-focus"
                       onClick={() => setSelectedDetail({ title: `${m.month_name} ${m.calendar_year}`, row: m })}
                       onKeyDown={(event) => {
                         if (event.key === "Enter" || event.key === " ") {

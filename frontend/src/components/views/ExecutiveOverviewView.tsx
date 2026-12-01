@@ -140,8 +140,8 @@ export const ExecutiveOverviewView: React.FC = () => {
             <ResponsiveContainer>
               <BarChart data={data.finance.monthly_fee_collections} margin={{ top: 10, right: 20, left: 20, bottom: 20 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--chart-grid)" />
-                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 12 }} />
-                <YAxis width={104} axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 12 }} tickFormatter={(v) => formatRupees(Number(v))} />
+                <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 11 }} />
+                <YAxis width={104} axisLine={false} tickLine={false} tick={{ fill: "var(--chart-axis)", fontSize: 11 }} tickFormatter={(v) => formatRupees(Number(v))} />
                 <Tooltip
                   cursor={{ fill: "var(--chart-hover)", opacity: 0.25 }}
                   contentStyle={{ backgroundColor: "var(--chart-tooltip-bg)", border: "1px solid var(--chart-tooltip-border)", borderRadius: "10px", color: "var(--chart-tooltip-text)" }}
@@ -161,24 +161,26 @@ export const ExecutiveOverviewView: React.FC = () => {
       </div>
 
       {/* Data Quality Health Alert Card */}
-      <div className="card card-accent flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <div className="w-10.5 h-10.5 rounded-full bg-primary-light text-primary flex items-center justify-center">
-            <ShieldCheck size={24} />
-          </div>
-          <div>
-            <div className="font-bold text-base">Data Warehouse Integrity & Quality Health</div>
-            <div className="text-text-muted text-sm">
-              Total Staged Records: <strong>{data.data_quality.total_staged}</strong> | Successfully Loaded: <strong>{data.data_quality.total_loaded}</strong> | Unresolved Quality Errors: <strong>{data.data_quality.unresolved_errors}</strong>
+      {data.data_quality && (
+        <div className="card card-accent flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <div className="w-10.5 h-10.5 rounded-full bg-primary-light text-primary flex items-center justify-center">
+              <ShieldCheck size={24} />
+            </div>
+            <div>
+              <div className="font-bold text-base">Data Warehouse Integrity & Quality Health</div>
+              <div className="text-text-muted text-sm">
+                Total Staged Records: <strong>{data.data_quality.total_staged}</strong> | Successfully Loaded: <strong>{data.data_quality.total_loaded}</strong> | Unresolved Quality Errors: <strong>{data.data_quality.unresolved_errors}</strong>
+              </div>
             </div>
           </div>
+          <div className="flex gap-2">
+            <span className={`badge ${data.data_quality.unresolved_errors === 0 ? "badge-success" : "badge-warning"}`}>
+              {data.data_quality.unresolved_errors === 0 ? "100% HEALTHY" : `${data.data_quality.unresolved_errors} ISSUES PENDING`}
+            </span>
+          </div>
         </div>
-        <div className="flex gap-2">
-          <span className={`badge ${data.data_quality.unresolved_errors === 0 ? "badge-success" : "badge-warning"}`}>
-            {data.data_quality.unresolved_errors === 0 ? "100% HEALTHY" : `${data.data_quality.unresolved_errors} ISSUES PENDING`}
-          </span>
-        </div>
-      </div>
+      )}
     </div>
   );
 };

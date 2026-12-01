@@ -222,13 +222,13 @@ export const AcademicsPage: React.FC = () => {
                 <h3 className="font-bold">Annual Academic Trend</h3>
                 <p className="w-full text-xs text-text-muted">Line chart — compares average score (%) against pass rate (%) by academic year.</p>
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                  <span className="chart-filter-badge">
                     CHART FILTER
                   </span>
                   <select
                     value={trendMetric}
                     onChange={(e) => setTrendMetric(e.target.value as any)}
-                    className="h-7 text-xs rounded border border-border-color bg-bg-card px-2 text-text-main focus:outline-none"
+                    className="chart-filter-control"
                   >
                     <option value="both">Both Metrics</option>
                     <option value="average">Average Score Only</option>
@@ -270,14 +270,14 @@ export const AcademicsPage: React.FC = () => {
                 <h3 className="font-bold">Average Score and Pass Rate</h3>
                 <p className="w-full text-xs text-text-muted">Bar chart — compares average score (%) with pass rate (%) for each subject or exam.</p>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                  <span className="chart-filter-badge">
                     CHART FILTER
                   </span>
                   {availableExams.length > 0 && (
                     <select
                       value={chartExamFilter}
                       onChange={(e) => setChartExamFilter(e.target.value)}
-                      className="h-7 text-xs rounded border border-border-color bg-bg-card px-2 text-text-main focus:outline-none"
+                      className="chart-filter-control"
                     >
                       <option value="">All Exams</option>
                       {availableExams.map((ex) => (
@@ -288,7 +288,7 @@ export const AcademicsPage: React.FC = () => {
                   <select
                     value={barChartMetric}
                     onChange={(e) => setBarChartMetric(e.target.value as any)}
-                    className="h-7 text-xs rounded border border-border-color bg-bg-card px-2 text-text-main focus:outline-none"
+                    className="chart-filter-control"
                   >
                     <option value="both">Both Metrics</option>
                     <option value="average">Score Only</option>
@@ -297,7 +297,7 @@ export const AcademicsPage: React.FC = () => {
                   <select
                     value={tableClass}
                     onChange={(e) => setTableClass(e.target.value)}
-                    className="h-7 text-xs rounded border border-border-color bg-bg-card px-2 text-text-main focus:outline-none"
+                    className="chart-filter-control"
                   >
                     <option value="">All Classes</option>
                     {availableClasses.map((e) => (
@@ -470,7 +470,7 @@ export const AcademicsPage: React.FC = () => {
                       key={i}
                       tabIndex={0}
                       aria-label={`View results details for ${r.examination_name}, ${r.subject_name}`}
-                      className="cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-border-focus"
+                      className="cursor-pointer focus-visible:outline-2 focus-visible:outline-border-focus"
                       onClick={() => setSelectedRow(r)}
                       onKeyDown={(event) => {
                         if (event.key === "Enter" || event.key === " ") {

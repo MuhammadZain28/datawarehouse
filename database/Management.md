@@ -15,6 +15,7 @@ erDiagram
         citext username
         citext email
         text password_hash
+        text role
         boolean is_active
         timestamptz locked_until
     }

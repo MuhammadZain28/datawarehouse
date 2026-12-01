@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useOutletContext } from "react-router-dom";
 import {
   Upload,
   CheckCircle,
@@ -15,8 +16,11 @@ import { api } from "../api/client";
 import { EntityInfo, UploadResponse, ValidationSummaryResponse, ApproveResponse } from "../types";
 import { SectionFilterBar, InlineSelect, InlineSearch } from "../components/Filters";
 import { Pagination } from "../components/common/Pagination";
+import { Administrator } from "../types";
 
 export const ETLPage: React.FC = () => {
+  const admin = useOutletContext<Administrator>();
+  const isDataAdmin = admin.role === "data_admin";
   const [entities, setEntities] = useState<EntityInfo[]>([]);
   const [selectedEntity, setSelectedEntity] = useState<string>("departments");
   const [file, setFile] = useState<File | null>(null);
@@ -69,12 +73,15 @@ export const ETLPage: React.FC = () => {
 
   const currentEntityDef = entities.find((e) => e.name === selectedEntity);
   const activeStage = stage === "select" ? 1 : stage === "preview" ? 2 : stage === "validated" ? 3 : 4;
+  const tabs: Array<"wizard" | "history" | "reconciliation"> = isDataAdmin
+    ? ["wizard", "history", "reconciliation"]
+    : ["wizard", "history"];
 
   useEffect(() => {
     loadEntities();
     loadHistory();
-    loadReconciliations();
-  }, []);
+    if (isDataAdmin) loadReconciliations();
+  }, [isDataAdmin]);
 
   const loadEntities = async () => {
     try {
@@ -98,6 +105,7 @@ export const ETLPage: React.FC = () => {
   };
 
   const loadReconciliations = async () => {
+    if (!isDataAdmin) return;
     try {
       const res = await api.getReconciliation(20);
       setReconciliations(res);
@@ -178,7 +186,9 @@ export const ETLPage: React.FC = () => {
           <div>
             <h1 className="mb-1">ETL Import & Cleaning</h1>
             <p className="text-sm text-text-muted">
-              Import, validate, approve, and reconcile school records before they enter the warehouse.
+              {isDataAdmin
+                ? "Import, validate, approve, and reconcile school records before they enter the warehouse."
+                : "Import, validate, and load school records into the warehouse."}
             </p>
           </div>
           <span className="inline-flex items-center gap-2 rounded-full border border-success/30 bg-success-bg px-3 py-1.5 text-xs font-semibold text-success">
@@ -196,7 +206,7 @@ export const ETLPage: React.FC = () => {
       )}
 
       <div className="flex flex-wrap gap-2 rounded-full border border-border-color bg-bg-card p-2 shadow-sm" role="tablist" aria-label="ETL sections">
-        {(["wizard", "history", "reconciliation"] as const).map((tab) => (
+        {tabs.map((tab) => (
           <button
             key={tab}
             className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
@@ -394,7 +404,7 @@ export const ETLPage: React.FC = () => {
         <div className="flex flex-col gap-6 rounded-xl border border-border-color bg-bg-card p-3 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="mb-1 text-lg">Data quality & validation review</h2>
+              <h2 className="mb-1 text-lg">{isDataAdmin ? "Data quality & validation review" : "Validation complete"}</h2>
               <p className="text-text-muted text-sm">
                 Run #{validationResult.run_id} for entity: <strong>{validationResult.target_entity}</strong>
               </p>
@@ -402,6 +412,7 @@ export const ETLPage: React.FC = () => {
             <button className="rounded-lg border border-border-color px-4 py-2 text-sm font-semibold text-text-main transition hover:bg-bg-muted" onClick={resetWizard}>Reset</button>
           </div>
 
+          {isDataAdmin && (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <div className="rounded-lg border border-border-color bg-bg-muted p-4">
               <div className="flex items-center justify-between gap-3">
@@ -421,7 +432,7 @@ export const ETLPage: React.FC = () => {
             </div>
             <div className="rounded-lg border border-border-color bg-bg-muted p-4">
               <div className="flex items-center justify-between gap-3">
-                <div><span className="block text-xs font-semibold uppercase tracking-wide text-text-muted">Rejected records</span><span className={`mt-2 block text-2xl font-bold ${validationResult.rejected_records > 0 ? "text-danger" : "text-text-muted"}`}>{validationResult.rejected_records}</span></div>
+                <div><span className="block text-xs font-semibold uppercase tracking-wide text-text-muted">Rejected records</span><span className={`mt-2 block text-2xl font-bold ${(validationResult.rejected_records ?? 0) > 0 ? "text-danger" : "text-text-muted"}`}>{validationResult.rejected_records}</span></div>
               <div className="rounded-lg bg-danger-bg p-2 text-danger">
                 <AlertTriangle size={24} />
               </div>
@@ -429,20 +440,21 @@ export const ETLPage: React.FC = () => {
             </div>
             <div className="rounded-lg border border-border-color bg-bg-muted p-4">
               <div className="flex items-center justify-between gap-3">
-                <div><span className="block text-xs font-semibold uppercase tracking-wide text-text-muted">Rejection rate</span><span className="mt-2 block text-2xl font-bold">{(validationResult.rejection_rate * 100).toFixed(1)}%</span></div>
+                <div><span className="block text-xs font-semibold uppercase tracking-wide text-text-muted">Rejection rate</span><span className="mt-2 block text-2xl font-bold">{((validationResult.rejection_rate ?? 0) * 100).toFixed(1)}%</span></div>
               <div className="rounded-lg bg-bg-card p-2 text-text-muted">
                 <ShieldCheck size={24} />
               </div>
               </div>
             </div>
           </div>
+          )}
 
           {/* Rule Breakdown */}
-          {Object.keys(validationResult.rule_breakdown).length > 0 && (
+          {isDataAdmin && Object.keys(validationResult.rule_breakdown ?? {}).length > 0 && (
             <div className="rounded-lg border border-border-color bg-bg-muted p-4">
               <h4 className="font-semibold mb-2">Validation Rule Violations</h4>
               <div className="flex gap-2.5 flex-wrap">
-                {Object.entries(validationResult.rule_breakdown).map(([code, count]) => (
+                {Object.entries(validationResult.rule_breakdown ?? {}).map(([code, count]) => (
                   <span key={code} className="rounded-full border border-danger/30 bg-danger-bg px-2.5 py-1 text-xs font-medium text-danger">
                     {code}: {count} rows
                   </span>
@@ -452,9 +464,10 @@ export const ETLPage: React.FC = () => {
           )}
 
           {/* Sample Rejections Table */}
-          {validationResult.sample_rejections.length > 0 && (() => {
-            const availableRuleCodes = Array.from(new Set(validationResult.sample_rejections.map((r) => r.rule_code).filter(Boolean))).sort();
-            const filteredRejections = validationResult.sample_rejections.filter((rej) => {
+          {isDataAdmin && (validationResult.sample_rejections ?? []).length > 0 && (() => {
+            const sampleRejections = validationResult.sample_rejections ?? [];
+            const availableRuleCodes = Array.from(new Set(sampleRejections.map((r) => r.rule_code).filter(Boolean))).sort();
+            const filteredRejections = sampleRejections.filter((rej) => {
               if (wizardRejectRule && rej.rule_code !== wizardRejectRule) return false;
               if (wizardRejectSearch.trim()) {
                 const q = wizardRejectSearch.toLowerCase().trim();
@@ -569,10 +582,11 @@ export const ETLPage: React.FC = () => {
               <span>Unchanged Records:</span>
               <strong>{approveResult.metrics.records_unchanged}</strong>
             </div>
-            <div className="flex justify-between mb-2">
+            {isDataAdmin && <div className="flex justify-between mb-2">
               <span>Rejected Records:</span>
               <strong className="text-danger">{approveResult.metrics.records_rejected}</strong>
-            </div>
+            </div>}
+            {isDataAdmin && <>
             <hr className="my-3 border-border-color" />
             <div className="flex justify-between font-bold">
               <span>Source-to-Warehouse Reconciliation:</span>
@@ -580,6 +594,7 @@ export const ETLPage: React.FC = () => {
                 {approveResult.metrics.is_reconciled ? "MATCH (100% RECONCILED)" : "MISMATCH"}
               </span>
             </div>
+            </>}
           </div>
 
           <button className="rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-text-inverse transition hover:bg-primary-hover" onClick={resetWizard}>Import Another File</button>
@@ -661,13 +676,13 @@ export const ETLPage: React.FC = () => {
                     <th>Filename</th>
                     <th>Size</th>
                     <th>Status</th>
-                    <th>Total / Valid / Rejected</th>
+                    {isDataAdmin && <th>Total / Valid / Rejected</th>}
                     <th>Uploaded At</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredHistory.length === 0 ? (
-                    <tr><td colSpan={7} className="px-4 py-10 text-center text-text-muted">No import history matches the selected filters.</td></tr>
+                    <tr><td colSpan={isDataAdmin ? 7 : 6} className="px-4 py-10 text-center text-text-muted">No import history matches the selected filters.</td></tr>
                   ) : paginatedHistory.map((row) => (
                     <tr key={row.import_file_id}>
                       <td>#{row.import_file_id}</td>
@@ -679,7 +694,7 @@ export const ETLPage: React.FC = () => {
                           {row.status}
                         </span>
                       </td>
-                      <td>{row.rows_total ?? "-"} / {row.rows_valid ?? "-"} / {row.rows_rejected ?? "-"}</td>
+                      {isDataAdmin && <td>{row.rows_total ?? "-"} / {row.rows_valid ?? "-"} / {row.rows_rejected ?? "-"}</td>}
                       <td>{new Date(row.uploaded_at).toLocaleString()}</td>
                     </tr>
                   ))}
@@ -698,7 +713,7 @@ export const ETLPage: React.FC = () => {
       })()}
 
       {/* RECONCILIATION TAB */}
-      {activeSubTab === "reconciliation" && (() => {
+      {isDataAdmin && activeSubTab === "reconciliation" && (() => {
         const availableReconcileEntities = Array.from(new Set(reconciliations.map((r) => r.entity).filter(Boolean))).sort();
         const filteredReconciliations = reconciliations.filter((row) => {
           if (reconcileEntity && row.entity !== reconcileEntity) return false;

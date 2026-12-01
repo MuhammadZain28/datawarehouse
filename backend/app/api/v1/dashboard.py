@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.api.v1.auth import get_current_admin
+from app.api.v1.auth import get_current_admin, require_data_admin
 from app.database.session import get_db
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard & Analytics"])
@@ -164,7 +164,7 @@ def get_executive_overview(
         ORDER BY month_number;
     """), monthly_params).mappings().all()
 
-    return {
+    result = {
         "students": student_stats,
         "attendance": {
             "scheduled": attendance_stats.get("scheduled", 0),
@@ -181,15 +181,17 @@ def get_executive_overview(
             "overdue_invoices_count": finance_stats.get("overdue_invoices_count", 0),
             "monthly_fee_collections": [dict(r) for r in monthly_collections],
         },
-        "data_quality": {
+    }
+    if admin["role"] == "data_admin":
+        result["data_quality"] = {
             "total_staged": db.execute(text("SELECT count(*) FROM staging.raw_records")).scalar() or 0,
             "total_loaded": db.execute(text("SELECT count(*) FROM staging.raw_records WHERE status = 'loaded'")).scalar() or 0,
             "total_duplicates": db.execute(text("SELECT count(*) FROM staging.raw_records WHERE status = 'duplicate'")).scalar() or 0,
             "total_rejected": db.execute(text("SELECT count(*) FROM staging.rejected_records")).scalar() or 0,
             "unresolved_errors": db.execute(text("SELECT count(*) FROM staging.rejected_records WHERE NOT is_resolved")).scalar() or 0,
             "failed_etl_runs": db.execute(text("SELECT count(*) FROM management.etl_job_runs WHERE status = 'failed'")).scalar() or 0,
-        },
-    }
+        }
+    return result
 
 
 
@@ -366,7 +368,7 @@ def get_data_quality_report(
     payment_method: str | None = None,
     date_from: str | None = None,
     date_to: str | None = None,
-    admin: dict = Depends(get_current_admin),
+    admin: dict = Depends(require_data_admin),
     db: Session = Depends(get_db)
 ):
     """Comprehensive data quality report with rejection rule frequency and unresolved records."""

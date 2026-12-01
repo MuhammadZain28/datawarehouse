@@ -2,9 +2,10 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { Bell, ChevronDown, User, LogOut, School, StarsIcon } from "lucide-react";
+import type { AdminRole } from "../../types";
 
 interface HeaderProps {
-  admin?: { username: string; email?: string } | null;
+  admin?: { username: string; email?: string; role: AdminRole } | null;
   onLogout?: () => void;
 }
 
@@ -54,7 +55,9 @@ export default function Header({ admin, onLogout }: HeaderProps) {
         </NavLink>
 
         <nav className="hidden lg:flex items-center space-x-1 bg-bg-card rounded-full p-1 shadow-md" aria-label="Sections">
-          {NAV_LINKS.map(({ to, label, end }) => (
+          {NAV_LINKS
+            .filter(({ to }) => to !== "/data-quality" || admin?.role === "data_admin")
+            .map(({ to, label, end }) => (
             <NavLink
               key={to}
               to={to}
@@ -122,7 +125,7 @@ export default function Header({ admin, onLogout }: HeaderProps) {
                 <p className="text-xs font-semibold text-text-main truncate">
                   {admin?.username ?? "Guest"}
                 </p>
-                <p className="text-[10px] text-text-muted">Administrator</p>
+                <p className="text-[10px] text-text-muted">{admin?.role === "data_admin" ? "Data Admin" : "School Admin"}</p>
               </div>
               <button
                 type="button"

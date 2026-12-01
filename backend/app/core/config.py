@@ -20,6 +20,14 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "school-dwbi-insecure-secret-key-change-in-production"
     SESSION_TIMEOUT_MINUTES: int = 30
     MAX_FAILED_LOGINS: int = 5
+
+    # Optional administrator bootstrap credentials; consumed only by `seed-admins`.
+    DATA_ADMIN_USERNAME: str | None = None
+    DATA_ADMIN_EMAIL: str | None = None
+    DATA_ADMIN_PASSWORD: str | None = None
+    SCHOOL_ADMIN_USERNAME: str | None = None
+    SCHOOL_ADMIN_EMAIL: str | None = None
+    SCHOOL_ADMIN_PASSWORD: str | None = None
     
     # Data Quality & Thresholds
     ATTENDANCE_THRESHOLD_PCT: float = 75.0

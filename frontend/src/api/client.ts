@@ -3,6 +3,7 @@ import {
   UploadResponse,
   ValidationSummaryResponse,
   ApproveResponse,
+  Administrator,
   ExecutiveOverview,
   DashboardFilters,
 } from "../types";
@@ -61,7 +62,7 @@ class ApiClient {
     const res = await this.request<{
       access_token: string;
       token_type: string;
-      admin: { admin_id: number; username: string; email: string };
+      admin: Administrator;
     }>("/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -80,7 +81,7 @@ class ApiClient {
   }
 
   async getMe() {
-    return this.request<{ admin_id: number; username: string; email: string }>("/auth/me");
+    return this.request<Administrator>("/auth/me");
   }
 
   // --- ETL ---

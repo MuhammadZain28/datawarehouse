@@ -15,6 +15,7 @@ import {
   Moon,
   type LucideIcon,
 } from "lucide-react";
+import type { AdminRole } from "../../types";
 
 type NavEntry = { to: string; label: string; icon: LucideIcon };
 
@@ -31,7 +32,7 @@ const NAV_ITEMS: NavEntry[] = [
 ];
 
 interface SidebarProps {
-  admin?: { username: string } | null;
+  admin?: { username: string; role: AdminRole } | null;
   onLogout: () => void;
   resolvedTheme: "light" | "dark";
   toggleTheme: () => void;
@@ -97,7 +98,9 @@ export default function Sidebar({
 
       {/* Middle: navigation */}
       <nav className="flex flex-col items-center gap-2 py-2 bg-bg-card rounded-full p-1 shadow-md">
-        {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+        {NAV_ITEMS
+          .filter(({ to }) => to !== "/data-quality" || admin?.role === "data_admin")
+          .map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
@@ -122,7 +125,7 @@ export default function Sidebar({
           >
             {admin.username.charAt(0)}
             <Tip>
-              {admin.username} | Admin
+              {admin.username} | {admin.role === "data_admin" ? "Data Admin" : "School Admin"}
             </Tip>
           </div>
           <button

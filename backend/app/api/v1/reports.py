@@ -26,6 +26,8 @@ def generate_report(
     db: Session = Depends(get_db)
 ):
     """Generate analytical PDF or CSV report and record in management.report_runs."""
+    if admin["role"] == "school_admin" and req.report_type == "etl_summary":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Data Admin access required")
     service = ReportService(db)
     try:
         res = service.generate_report(
@@ -52,10 +54,11 @@ def get_report_runs(
         text("""
             SELECT report_run_id, report_type, filters, format, file_path, generated_at
             FROM management.report_runs
+            WHERE (:include_etl_summary OR report_type <> 'etl_summary')
             ORDER BY generated_at DESC
             LIMIT :limit;
         """),
-        {"limit": limit}
+        {"limit": limit, "include_etl_summary": admin["role"] == "data_admin"}
     ).fetchall()
 
     return [
@@ -79,12 +82,14 @@ def download_report(
 ):
     """Download the generated report file."""
     row = db.execute(
-        text("SELECT file_path, format FROM management.report_runs WHERE report_run_id = :id;"),
+        text("SELECT file_path, format, report_type FROM management.report_runs WHERE report_run_id = :id;"),
         {"id": report_run_id}
     ).fetchone()
 
     if not row or not row[0]:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report file not found")
+    if admin["role"] == "school_admin" and row[2] == "etl_summary":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Data Admin access required")
 
     file_path = Path(row[0])
     if not file_path.exists():

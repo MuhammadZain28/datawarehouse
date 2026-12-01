@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.database.session import get_db
 from app.etl.constants import ENTITY_DEPENDENCY_ORDER, ENTITY_SCHEMAS
 from app.etl.pipeline import ETLPipeline
-from app.api.v1.auth import get_current_admin
+from app.api.v1.auth import get_current_admin, require_data_admin
 
 router = APIRouter(prefix="/etl", tags=["ETL Pipeline"])
 
@@ -68,6 +68,9 @@ async def upload_file(
             file_bytes=contents,
             target_entity=target_entity
         )
+        if admin["role"] == "school_admin":
+            for key in ("rows_total", "rows_valid", "rows_rejected"):
+                result.pop(key, None)
         return result
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
@@ -91,6 +94,14 @@ def validate_import(
             import_file_id=req.import_file_id,
             column_mapping=req.column_mapping
         )
+        if admin["role"] == "school_admin":
+            return {
+                "run_id": summary["run_id"],
+                "import_file_id": summary["import_file_id"],
+                "target_entity": summary["target_entity"],
+                "valid_records": summary["valid_records"],
+                "column_mapping": summary["column_mapping"],
+            }
         return summary
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
@@ -114,6 +125,11 @@ def approve_and_load(
             import_file_id=req.import_file_id,
             run_id=req.run_id
         )
+        if admin["role"] == "school_admin":
+            result["metrics"] = {
+                key: result["metrics"][key]
+                for key in ("records_inserted", "records_updated", "records_unchanged")
+            }
         return result
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
@@ -148,10 +164,10 @@ def get_import_history(
             "file_sha256": r[3],
             "size_bytes": r[4],
             "status": r[5],
-            "rows_total": r[6],
-            "rows_valid": r[7],
-            "rows_rejected": r[8],
-            "error_message": r[9],
+            "rows_total": r[6] if admin["role"] == "data_admin" else None,
+            "rows_valid": r[7] if admin["role"] == "data_admin" else None,
+            "rows_rejected": r[8] if admin["role"] == "data_admin" else None,
+            "error_message": r[9] if admin["role"] == "data_admin" else None,
             "uploaded_at": r[10].isoformat() if r[10] else None,
             "approved_at": r[11].isoformat() if r[11] else None,
             "processed_at": r[12].isoformat() if r[12] else None,
@@ -190,8 +206,8 @@ def get_etl_runs(
             "records_read": r[6],
             "records_inserted": r[7],
             "records_updated": r[8],
-            "records_rejected": r[9],
-            "error_summary": r[10],
+            "records_rejected": r[9] if admin["role"] == "data_admin" else None,
+            "error_summary": r[10] if admin["role"] == "data_admin" else None,
             "duration": str(r[11]) if r[11] else None,
         }
         for r in rows
@@ -202,7 +218,7 @@ def get_etl_runs(
 def get_run_rejections(
     run_id: int,
     limit: int = 100,
-    admin: dict = Depends(get_current_admin),
+    admin: dict = Depends(require_data_admin),
     db: Session = Depends(get_db)
 ):
     """Inspect rejected records for an ETL run with rule codes and payloads."""
@@ -236,7 +252,7 @@ def get_run_rejections(
 def repair_rejection(
     rejected_id: int,
     req: RejectionRepairRequest,
-    admin: dict = Depends(get_current_admin),
+    admin: dict = Depends(require_data_admin),
     db: Session = Depends(get_db)
 ):
     """Validate a corrected rejection, or load it after explicit confirmation."""
@@ -256,7 +272,7 @@ def repair_rejection(
 @router.post("/rejections/{rejected_id}/resolve")
 def resolve_rejection(
     rejected_id: int,
-    admin: dict = Depends(get_current_admin),
+    admin: dict = Depends(require_data_admin),
     db: Session = Depends(get_db)
 ):
     """Retain the legacy manual resolution action for already-reviewed records."""
@@ -278,7 +294,7 @@ def resolve_rejection(
 @router.get("/reconciliation")
 def get_reconciliation_summary(
     limit: int = 50,
-    admin: dict = Depends(get_current_admin),
+    admin: dict = Depends(require_data_admin),
     db: Session = Depends(get_db)
 ):
     """List ETL reconciliation records comparing expected vs loaded counts."""

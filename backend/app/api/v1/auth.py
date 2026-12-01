@@ -1,7 +1,7 @@
 from datetime import datetime, timezone, timedelta
-from typing import Annotated
+from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Header, status
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -26,6 +26,7 @@ class AdminResponse(BaseModel):
     admin_id: int
     username: str
     email: str
+    role: Literal["data_admin", "school_admin"]
     last_login_at: str | None
 
 
@@ -51,7 +52,8 @@ def get_current_admin(
     t_hash = hash_token(token)
     session_row = db.execute(
         text("""
-            SELECT s.session_id, s.admin_id, s.expires_at, s.revoked_at, a.username, a.email, a.is_active
+            SELECT s.session_id, s.admin_id, s.expires_at, s.revoked_at,
+                   a.username, a.email, a.is_active, a.role
             FROM management.admin_sessions s
             JOIN management.admin_account a ON a.admin_id = s.admin_id
             WHERE s.token_hash = :thash;
@@ -62,7 +64,7 @@ def get_current_admin(
     if not session_row:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid session token")
 
-    session_id, admin_id, expires_at, revoked_at, username, email, is_active = session_row
+    session_id, admin_id, expires_at, revoked_at, username, email, is_active, role = session_row
 
     if revoked_at is not None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session has been revoked")
@@ -78,17 +80,26 @@ def get_current_admin(
         "admin_id": admin_id,
         "username": username,
         "email": email,
+        "role": role,
         "session_id": str(session_id),
         "token_hash": t_hash,
     }
 
 
+def require_data_admin(admin: dict = Depends(get_current_admin)) -> dict:
+    """Restrict data-quality administration endpoints to Data Admins."""
+    if admin["role"] != "data_admin":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Data Admin access required")
+    return admin
+
+
 @router.post("/login")
 def login(req: LoginRequest, db: Session = Depends(get_db)):
-    """Single administrator sign-in."""
+    """Sign in an administrator account."""
     admin = db.execute(
         text("""
-            SELECT admin_id, username, email, password_hash, is_active, failed_login_count, locked_until
+            SELECT admin_id, username, email, password_hash, is_active,
+                   failed_login_count, locked_until, role
             FROM management.admin_account
             WHERE username = :identifier OR email = :identifier;
         """),
@@ -106,7 +117,7 @@ def login(req: LoginRequest, db: Session = Depends(get_db)):
         db.commit()
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
 
-    admin_id, username, email, pw_hash, is_active, failed_count, locked_until = admin
+    admin_id, username, email, pw_hash, is_active, failed_count, locked_until, role = admin
 
     if not is_active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is deactivated")
@@ -180,6 +191,7 @@ def login(req: LoginRequest, db: Session = Depends(get_db)):
             "admin_id": admin_id,
             "username": username,
             "email": email,
+            "role": role,
         }
     }
 
@@ -206,14 +218,15 @@ def logout(admin: dict = Depends(get_current_admin), db: Session = Depends(get_d
 def get_me(admin: dict = Depends(get_current_admin), db: Session = Depends(get_db)):
     """Get current logged in administrator profile."""
     res = db.execute(
-        text("SELECT admin_id, username, email, last_login_at FROM management.admin_account WHERE admin_id = :id;"),
+        text("SELECT admin_id, username, email, role, last_login_at FROM management.admin_account WHERE admin_id = :id;"),
         {"id": admin["admin_id"]}
     ).fetchone()
     return {
         "admin_id": res[0],
         "username": res[1],
         "email": res[2],
-        "last_login_at": res[3].isoformat() if res[3] else None,
+        "role": res[3],
+        "last_login_at": res[4].isoformat() if res[4] else None,
     }
 
 

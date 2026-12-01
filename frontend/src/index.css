@@ -514,6 +514,16 @@ li {
   @apply rounded-lg bg-bg-card shadow-md;
 }
 
+.card h3 {
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+
+.card > p {
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
 .card-strong {
   @apply rounded-xl border border-border-color bg-bg-card shadow-md;
 }
@@ -535,13 +545,25 @@ li {
 }
 
 .analytics-chart {
-  @apply rounded-md bg-primary-light p-2;
+  @apply rounded-lg bg-primary-light p-3;
   height: 260px;
 }
 
 .analytics-pie-chart {
-  @apply rounded-md bg-primary-light p-2;
+  @apply rounded-lg bg-primary-light p-3;
   height: 240px;
+}
+
+.recharts-cartesian-axis-tick-value {
+  font-size: 0.6875rem !important;
+}
+
+.chart-filter-control {
+  @apply h-9 rounded-md border border-border-input bg-bg-card px-3 text-xs font-medium text-text-main transition-colors focus:border-border-focus focus:outline-none focus:ring-2 focus:ring-border-focus;
+}
+
+.chart-filter-badge {
+  @apply inline-flex items-center rounded-md bg-warning-bg px-2 py-1 text-[10px] font-bold text-warning;
 }
 
 /* =========================================================
@@ -815,7 +837,7 @@ select.input-field {
 ========================================================= */
 
 .table-container {
-  @apply overflow-auto rounded-xl bg-bg-card shadow-sm;
+  @apply overflow-auto rounded-lg bg-bg-card;
   max-height: min(65vh, 560px);
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
@@ -827,13 +849,16 @@ select.input-field {
 }
 
 .dwbi-table {
-  @apply w-full text-left text-sm;
+  @apply w-full text-left;
+  font-size: 0.8125rem;
   border-collapse: separate;
-  border-spacing: 0 0.5rem;
+  border-spacing: 0 0.375rem;
 }
 
 .dwbi-table thead {
-  @apply bg-primary text-xs font-semibold uppercase tracking-wide text-text-inverse;
+  @apply bg-primary font-semibold uppercase tracking-wide text-text-inverse;
+  font-size: 0.6875rem;
+  letter-spacing: 0.045em;
 }
 
 .dwbi-table thead th {
@@ -855,11 +880,12 @@ select.input-field {
 
 .dwbi-table td,
 .dwbi-table th {
-  @apply px-4 py-3;
+  @apply px-3 py-2.5;
 }
 
 .dwbi-table tbody td {
   background-color: var(--color-bg-muted);
+  line-height: 1.45;
 }
 
 .dwbi-table tbody td:first-child {

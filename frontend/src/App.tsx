@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback, useRef } from "react";
-import { Routes, Route, Outlet, Navigate } from "react-router-dom";
+import { useState, useEffect, useCallback, useRef, type ReactNode } from "react";
+import { Routes, Route, Outlet, Navigate, useOutletContext } from "react-router-dom";
 
 import { api } from "./api/client";
 import { useTheme } from "./context/ThemeContext";
@@ -19,11 +19,9 @@ import { ReportsView } from "./components/views/ReportsView";
 import { AlertsView } from "./components/views/AlertsView";
 import { AskTheDataView } from "./components/views/AskTheDataView";
 import { DashboardFilterProvider, useDashboardFilters } from "./context/DashboardFilterContext";
+import type { Administrator } from "./types";
 
-interface Admin {
-  username: string;
-  [key: string]: unknown;
-}
+type Admin = Administrator;
 
 function DashboardFilterDefaults() {
   const { initializeDefaults, setAvailableFilterOptions } = useDashboardFilters();
@@ -132,10 +130,15 @@ function Layout() {
         toggleTheme={toggleTheme}
       />
       <main className="w-[calc(100vw - 68px)] ml-17 px-3 py-5">
-        <Outlet />
+        <Outlet context={admin} />
       </main>
     </div>
   );
+}
+
+function DataAdminRoute({ children }: { children: ReactNode }) {
+  const admin = useOutletContext<Admin>();
+  return admin.role === "data_admin" ? <>{children}</> : <Navigate to="/" replace />;
 }
 
 function App() {
@@ -149,7 +152,7 @@ function App() {
           <Route path="attendance" element={<AttendancePage />} />
           <Route path="academics" element={<AcademicsPage />} />
           <Route path="finance" element={<FinancePage />} />
-          <Route path="data-quality" element={<DataQualityPage />} />
+          <Route path="data-quality" element={<DataAdminRoute><DataQualityPage /></DataAdminRoute>} />
           <Route path="reports" element={<ReportsView />} />
           <Route path="ask-data" element={<AskTheDataView />} />
           <Route path="alerts" element={<AlertsView />} />

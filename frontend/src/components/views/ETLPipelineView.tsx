@@ -386,7 +386,7 @@ export const ETLPipelineView: React.FC = () => {
                 <div className="kpi-card">
                   <div className="kpi-info">
                     <span className="kpi-label">Rejected Records</span>
-                    <span className={`kpi-val ${validationResult.rejected_records > 0 ? "text-danger" : "text-text-muted"}`}>
+                    <span className={`kpi-val ${(validationResult.rejected_records ?? 0) > 0 ? "text-danger" : "text-text-muted"}`}>
                       {validationResult.rejected_records}
                     </span>
                   </div>
@@ -397,7 +397,7 @@ export const ETLPipelineView: React.FC = () => {
                 <div className="kpi-card">
                   <div className="kpi-info">
                     <span className="kpi-label">Rejection Rate</span>
-                    <span className="kpi-val">{(validationResult.rejection_rate * 100).toFixed(1)}%</span>
+                    <span className="kpi-val">{((validationResult.rejection_rate ?? 0) * 100).toFixed(1)}%</span>
                   </div>
                   <div className="kpi-icon bg-bg-muted text-text-muted">
                     <ShieldCheck size={24} />
@@ -406,11 +406,11 @@ export const ETLPipelineView: React.FC = () => {
               </div>
 
               {/* Rule Breakdown */}
-              {Object.keys(validationResult.rule_breakdown).length > 0 && (
+              {Object.keys(validationResult.rule_breakdown ?? {}).length > 0 && (
                 <div className="p-4 bg-bg-muted rounded-sm">
                   <h4 className="font-semibold mb-2">Validation Rule Violations</h4>
                   <div className="flex gap-2.5 flex-wrap">
-                    {Object.entries(validationResult.rule_breakdown).map(([code, count]) => (
+                    {Object.entries(validationResult.rule_breakdown ?? {}).map(([code, count]) => (
                       <span key={code} className="badge badge-danger">
                         {code}: {count} rows
                       </span>
@@ -420,7 +420,7 @@ export const ETLPipelineView: React.FC = () => {
               )}
 
               {/* Sample Rejections Table */}
-              {validationResult.sample_rejections.length > 0 && (
+              {(validationResult.sample_rejections ?? []).length > 0 && (
                 <div>
                   <h4 className="font-semibold mb-3 text-danger">Rejected Records Sample</h4>
                   <div className="table-container">
@@ -434,7 +434,7 @@ export const ETLPipelineView: React.FC = () => {
                         </tr>
                       </thead>
                       <tbody>
-                        {validationResult.sample_rejections.map((rej, idx) => (
+                        {(validationResult.sample_rejections ?? []).map((rej, idx) => (
                           <tr key={idx}>
                             <td>{rej.row_number}</td>
                             <td><span className="badge badge-danger">{rej.rule_code}</span></td>

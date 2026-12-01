@@ -1,4 +1,5 @@
-﻿import React, { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
+import { useOutletContext } from "react-router-dom";
 import {
   Users,
   CalendarCheck,
@@ -16,7 +17,7 @@ import {
   LineChart,
   Line,
 } from "recharts";
-import { ExecutiveOverview } from "../types";
+import { Administrator, ExecutiveOverview } from "../types";
 import { api } from "../api/client";
 import { useDashboardFilters } from "../context/DashboardFilterContext";
 import { PageFilterBar } from "../components/Filters";
@@ -83,6 +84,7 @@ export const executiveOverview: ExecutiveOverview = {
 
 
 export const OverviewPage: React.FC = () => {
+  const admin = useOutletContext<Administrator>();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<ExecutiveOverview | null>(null);
@@ -131,30 +133,21 @@ export const OverviewPage: React.FC = () => {
     { category: "Overdue", amount: Number(data.finance.total_outstanding) },
   ];
 
-  const quality = data.data_quality;
-
-  const processedRecords =
-    quality.total_loaded +
-    quality.total_duplicates +
-    quality.total_rejected;
-
-  const unprocessedRecords = Math.max(
-    0,
-    quality.total_staged - processedRecords
-  );
-
-  const errorRecords = quality.total_rejected + unprocessedRecords;
-
-  const chartData = [
-    {
-      name: "Records",
-      loaded: quality.total_loaded,
-      duplicates: quality.total_duplicates,
-      errors: errorRecords,
-    },
-  ];
-
-  const total = quality.total_staged;
+  const quality = admin.role === "data_admin" ? data.data_quality : undefined;
+  const qualityProgress = quality
+    ? {
+        loaded: quality.total_loaded,
+        duplicates: quality.total_duplicates,
+        errors: quality.total_rejected + Math.max(
+          0,
+          quality.total_staged -
+            quality.total_loaded -
+            quality.total_duplicates -
+            quality.total_rejected,
+        ),
+        total: quality.total_staged,
+      }
+    : undefined;
 
   return (
     <>
@@ -272,7 +265,7 @@ export const OverviewPage: React.FC = () => {
                   dataKey="category"
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fill: "var(--chart-axis)", fontSize: 12 }}
+                  tick={{ fill: "var(--chart-axis)", fontSize: 11 }}
                   dy={8}
                 />
 
@@ -280,7 +273,7 @@ export const OverviewPage: React.FC = () => {
                   width={104}
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fill: "var(--chart-axis)", fontSize: 12 }}
+                  tick={{ fill: "var(--chart-axis)", fontSize: 11 }}
                   tickFormatter={(v) => formatRupees(Number(v))}
                 />
 
@@ -316,6 +309,7 @@ export const OverviewPage: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-3 gap-3 mt-6">
+        {quality && qualityProgress && (
         <div className="flex flex-col justify-between gap-3 bg-bg-card rounded-lg p-3 shadow-md">
           <div className="flex flex-col gap-4">
             <div className="flex justify-start items-center gap-2 mb-4">
@@ -332,10 +326,10 @@ export const OverviewPage: React.FC = () => {
               </div>
             </div>
 
-            <span className={`grid place-self-end badge ${data.data_quality.unresolved_errors === 0 ? "badge-success" : "badge-warning"}`}>
-              {data.data_quality.unresolved_errors === 0
+            <span className={`grid place-self-end badge ${quality.unresolved_errors === 0 ? "badge-success" : "badge-warning"}`}>
+              {quality.unresolved_errors === 0
                 ? "100% HEALTHY"
-                : `${data.data_quality.unresolved_errors} Issues Pending`}
+                : `${quality.unresolved_errors} Issues Pending`}
             </span>
           </div>
 
@@ -343,27 +337,27 @@ export const OverviewPage: React.FC = () => {
           <div className="flex flex-col gap-3 rounded-md p-3 bg-bg-muted">
 
             <div className="text-xs">
-              Total Staged Records : <strong>{data.data_quality.total_staged}</strong>
+              Total Staged Records : <strong>{quality.total_staged}</strong>
             </div>
             <div className="w-full h-6 flex overflow-hidden rounded-full bg-bg-muted">
               <div
                 className="h-full bg-(--chart-primary) rounded-l-full"
                 style={{
-                  width: `${(chartData[0].loaded / total) * 100}%`,
+                  width: `${qualityProgress.total ? (qualityProgress.loaded / qualityProgress.total) * 100 : 0}%`,
                 }}
               />
 
               <div
                 className="h-full bg-(--chart-amber)"
                 style={{
-                  width: `${(chartData[0].duplicates / total) * 100}%`,
+                  width: `${qualityProgress.total ? (qualityProgress.duplicates / qualityProgress.total) * 100 : 0}%`,
                 }}
               />
 
               <div
                 className="h-full bg-danger rounded-r-full"
                 style={{
-                  width: `${(chartData[0].errors / total) * 100}%`,
+                  width: `${qualityProgress.total ? (qualityProgress.errors / qualityProgress.total) * 100 : 0}%`,
                 }}
               />
             </div>
@@ -372,15 +366,15 @@ export const OverviewPage: React.FC = () => {
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs mb-4">
               <span className="flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-(--chart-primary)" />
-                Loaded: <strong>{chartData[0].loaded}</strong>
+                Loaded: <strong>{qualityProgress.loaded}</strong>
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-(--chart-amber)" />
-                Duplicates: <strong>{chartData[0].duplicates}</strong>
+                Duplicates: <strong>{qualityProgress.duplicates}</strong>
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-danger" />
-                Errors: <strong>{chartData[0].errors}</strong>
+                Errors: <strong>{qualityProgress.errors}</strong>
               </span>
             </div>
           </div>
@@ -388,16 +382,17 @@ export const OverviewPage: React.FC = () => {
           <div className="grid grid-cols-2 gap-3 p-2 bg-bg-muted rounded-md text-text-main text-xs">
             <div>
               <div className="text-xs">Unresolved Errors</div>
-              <div className="font-bold text-lg">{data.data_quality.unresolved_errors}</div>
+              <div className="font-bold text-lg">{quality.unresolved_errors}</div>
             </div>
             <div>
               <div className="text-xs">Failed ETL Runs</div>
-              <div className="font-bold text-lg">{data.data_quality.failed_etl_runs}</div>
+              <div className="font-bold text-lg">{quality.failed_etl_runs}</div>
             </div>
           </div>
         </div>
+        )}
 
-        <div className="bg-bg-card rounded-lg p-3 shadow-md col-span-2">
+        <div className={`bg-bg-card rounded-lg p-3 shadow-md ${quality ? "col-span-2" : "col-span-3"}`}>
           <h3 className="font-bold">Monthly Fee Collections</h3>
           <span className="text-xs text-text-muted text-center">
             Compares collected fees month by month.
@@ -418,7 +413,7 @@ export const OverviewPage: React.FC = () => {
                   dataKey="month"
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fill: "var(--chart-axis)", fontSize: 12 }}
+                  tick={{ fill: "var(--chart-axis)", fontSize: 11 }}
                   dy={8}
                 />
 
@@ -426,7 +421,7 @@ export const OverviewPage: React.FC = () => {
                   width={104}
                   axisLine={false}
                   tickLine={false}
-                  tick={{ fill: "var(--chart-axis)", fontSize: 12 }}
+                  tick={{ fill: "var(--chart-axis)", fontSize: 11 }}
                   tickFormatter={(v) => formatRupees(Number(v))}
                 />
 

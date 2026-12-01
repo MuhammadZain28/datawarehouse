@@ -10,7 +10,7 @@ class AlertService:
     def __init__(self, db: Session):
         self.db = db
 
-    def evaluate_all_rules(self) -> dict[str, Any]:
+    def evaluate_all_rules(self, include_data_quality: bool = True) -> dict[str, Any]:
         """
         Evaluate all enabled alert rules from management.alert_rules.
         Returns counts of newly created alerts and evaluated rules.
@@ -18,8 +18,9 @@ class AlertService:
         rules = self.db.execute(text("""
             SELECT rule_id, code, name, category, metric, comparison, threshold, severity
             FROM management.alert_rules
-            WHERE is_enabled = true;
-        """)).fetchall()
+            WHERE is_enabled = true
+              AND (:include_data_quality OR category <> 'data_quality');
+        """), {"include_data_quality": include_data_quality}).fetchall()
 
         created_alerts = []
         for r in rules:
@@ -264,7 +265,12 @@ class AlertService:
             }
         return None
 
-    def get_alerts(self, status_filter: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
+    def get_alerts(
+        self,
+        status_filter: str | None = None,
+        limit: int = 50,
+        include_data_quality: bool = True,
+    ) -> list[dict[str, Any]]:
         """Get list of alerts with rule metadata."""
         query = """
             SELECT a.alert_id, r.code as rule_code, r.name as rule_name, r.category,
@@ -274,10 +280,13 @@ class AlertService:
             FROM management.alerts a
             JOIN management.alert_rules r ON r.rule_id = a.rule_id
         """
-        params: dict[str, Any] = {"limit": limit}
+        conditions = []
+        params: dict[str, Any] = {"limit": limit, "include_data_quality": include_data_quality}
         if status_filter:
-            query += " WHERE a.status = :status"
+            conditions.append("a.status = :status")
             params["status"] = status_filter
+        conditions.append("(:include_data_quality OR r.category <> 'data_quality')")
+        query += " WHERE " + " AND ".join(conditions)
         query += " ORDER BY a.detected_at DESC LIMIT :limit;"
 
         rows = self.db.execute(text(query), params).mappings().all()
@@ -309,13 +318,14 @@ class AlertService:
         self.db.commit()
         return res.rowcount > 0
 
-    def get_alert_rules(self) -> list[dict[str, Any]]:
+    def get_alert_rules(self, include_data_quality: bool = True) -> list[dict[str, Any]]:
         """List all configured alert rules."""
         rows = self.db.execute(text("""
             SELECT rule_id, code, name, category, metric, comparison, threshold, severity, is_enabled
             FROM management.alert_rules
+            WHERE (:include_data_quality OR category <> 'data_quality')
             ORDER BY category, code;
-        """)).mappings().all()
+        """), {"include_data_quality": include_data_quality}).mappings().all()
         return [dict(r) for r in rows]
 
     def update_rule_threshold(self, rule_id: int, new_threshold: float, actor: str = "admin") -> bool:

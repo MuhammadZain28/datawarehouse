@@ -43,6 +43,7 @@ def test_auth_and_etl_workflow():
     )
     assert login_resp.status_code == 200
     data = login_resp.json()
+    assert data["admin"]["role"] == "data_admin"
     token = data["access_token"]
     headers = {"Authorization": f"Bearer {token}"}
 
@@ -50,6 +51,7 @@ def test_auth_and_etl_workflow():
     me_resp = client.get("/api/v1/auth/me", headers=headers)
     assert me_resp.status_code == 200
     assert me_resp.json()["username"] == "admin"
+    assert me_resp.json()["role"] == "data_admin"
 
     # 3. Get loadable entities
     entities_resp = client.get("/api/v1/etl/entities", headers=headers)
