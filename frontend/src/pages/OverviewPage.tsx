@@ -328,7 +328,7 @@ export const OverviewPage: React.FC = () => {
 
             <span className={`grid place-self-end badge ${quality.unresolved_errors === 0 ? "badge-success" : "badge-warning"}`}>
               {quality.unresolved_errors === 0
-                ? "100% HEALTHY"
+                ? "100% Healthy"
                 : `${quality.unresolved_errors} Issues Pending`}
             </span>
           </div>

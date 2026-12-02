@@ -13,9 +13,8 @@ engine = create_engine(
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 # Readonly connection for Ask the Data
-readonly_url = settings.READONLY_DATABASE_URL or settings.DATABASE_URL
 readonly_engine = create_engine(
-    readonly_url,
+    settings.READONLY_DATABASE_URL,
     pool_pre_ping=True,
     pool_size=5,
     max_overflow=10,

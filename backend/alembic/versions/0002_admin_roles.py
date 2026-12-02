@@ -49,3 +49,6 @@ def downgrade():
         ADD CONSTRAINT admin_account_one_row UNIQUE (singleton);
     """)
     op.execute("ALTER TABLE management.admin_account DROP COLUMN role;")
+
+if __name__ == "__main__":
+    upgrade()

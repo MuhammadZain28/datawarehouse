@@ -1,8 +1,24 @@
 # Backend setup
 
+## Backend environment
+
+Copy `.env.example` to `.env` in the `backend` directory and replace the
+database credentials and `SECRET_KEY` placeholder. The backend loads settings
+through Pydantic Settings (without calling `load_dotenv`); process environment
+variables take precedence, and `.env` takes precedence over a legacy
+`.env.local` file.
+
+All required settings must be present before the backend starts. Verify the
+configuration without printing its values:
+
+```powershell
+uv run python -c "from app.core.config import settings; print('Backend configuration loaded')"
+```
+
 ## Database migrations
 
-For a new database, set `DATABASE_URL` and run:
+For a new database, configure both `DATABASE_URL` and `READONLY_DATABASE_URL`,
+then run:
 
 ```powershell
 uv run alembic upgrade head
@@ -19,7 +35,9 @@ The role migration promotes any existing administrator to `data_admin`. Back up 
 
 ## Seed administrator accounts
 
-Set these six values in `backend/.env.local` or the backend process environment. Use distinct usernames and emails, and passwords of at least eight characters:
+Set these six optional values in `backend/.env` or the backend process
+environment. Use distinct usernames and emails, and passwords of at least eight
+characters:
 
 ```text
 DATA_ADMIN_USERNAME=

@@ -1,61 +1,55 @@
 from pathlib import Path
+
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import field_validator
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
-    PROJECT_NAME: str = "School DWBI Backend"
-    API_V1_PREFIX: str = "/api/v1"
-    
-    # Database connections
-    DATABASE_URL: str = "postgresql+psycopg://postgres:adb172@localhost:5432/school_datawarehouse"
-    READONLY_DATABASE_URL: str | None = None
-    
-    # Storage configuration
-    BASE_DIR: Path = Path(__file__).resolve().parent.parent.parent
-    STORAGE_DIR: Path = BASE_DIR / "storage" / "uploads"
-    REPORTS_DIR: Path = BASE_DIR / "storage" / "reports"
-    
-    # Security & Sessions
-    SECRET_KEY: str = "school-dwbi-insecure-secret-key-change-in-production"
-    SESSION_TIMEOUT_MINUTES: int = 30
-    MAX_FAILED_LOGINS: int = 5
+    PROJECT_NAME: str
+    API_V1_PREFIX: str
 
-    # Optional administrator bootstrap credentials; consumed only by `seed-admins`.
+    DATABASE_URL: str
+    READONLY_DATABASE_URL: str
+
+    STORAGE_DIR: Path
+    REPORTS_DIR: Path
+
+    SECRET_KEY: SecretStr
+    SESSION_TIMEOUT_MINUTES: int
+    MAX_FAILED_LOGINS: int
+
     DATA_ADMIN_USERNAME: str | None = None
     DATA_ADMIN_EMAIL: str | None = None
     DATA_ADMIN_PASSWORD: str | None = None
     SCHOOL_ADMIN_USERNAME: str | None = None
     SCHOOL_ADMIN_EMAIL: str | None = None
     SCHOOL_ADMIN_PASSWORD: str | None = None
-    
-    # Data Quality & Thresholds
-    ATTENDANCE_THRESHOLD_PCT: float = 75.0
-    LATE_COUNTS_AS_PRESENT: bool = True
-    
-    @field_validator("DATABASE_URL", mode="before")
-    @classmethod
-    def assemble_db_connection(cls, v: str) -> str:
-        if isinstance(v, str) and v.startswith("postgresql://"):
-            return v.replace("postgresql://", "postgresql+psycopg://", 1)
-        return v
 
-    @field_validator("READONLY_DATABASE_URL", mode="before")
+    ATTENDANCE_THRESHOLD_PCT: float
+    LATE_COUNTS_AS_PRESENT: bool
+
+    @field_validator("DATABASE_URL", "READONLY_DATABASE_URL", mode="before")
     @classmethod
-    def assemble_readonly_db_connection(cls, v: str | None) -> str | None:
-        if isinstance(v, str) and v.startswith("postgresql://"):
-            return v.replace("postgresql://", "postgresql+psycopg://", 1)
-        return v
+    def assemble_db_connection(cls, value: str) -> str:
+        if value.startswith("postgresql://"):
+            return value.replace("postgresql://", "postgresql+psycopg://", 1)
+        return value
+
+    @field_validator("STORAGE_DIR", "REPORTS_DIR", mode="before")
+    @classmethod
+    def resolve_storage_path(cls, value: str | Path) -> Path:
+        path = Path(value).expanduser()
+        return path if path.is_absolute() else BACKEND_DIR / path
 
     model_config = SettingsConfigDict(
-        env_file=Path(__file__).resolve().parent.parent.parent / ".env.local",
+        env_file=(BACKEND_DIR / ".env.local", BACKEND_DIR / ".env"),
         env_file_encoding="utf-8",
-        extra="ignore"
+        extra="ignore",
     )
 
 
 settings = Settings()
-# Ensure storage directories exist
 settings.STORAGE_DIR.mkdir(parents=True, exist_ok=True)
 settings.REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-
